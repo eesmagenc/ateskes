@@ -20,6 +20,7 @@ from hesaplamalar import (
     bolge_oncelik_belirle, osm_kritik_alanlari_cek,
 )
 from yol_verisi import yol_verisi_cek
+from rota_api import router as rota_router  # Sultan — Ay 4-5: /rota, /tahliye, /mudahale, /senaryolar
 
 load_dotenv()
 
@@ -47,6 +48,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(rota_router)
 
 # -----------------------------------------------------------------------
 # YARDIMCI FONKSİYONLAR
@@ -181,8 +184,8 @@ def bolgeler_getir(
             if yukseklikler is None:
                 continue
             yukseklik_metre = yukseklikler["merkez"]
-            egim_derece = egim_hesapla(yukseklikler)
-            egim_yonu = egim_yonu_belirle(yukseklikler)
+            egim_derece = egim_hesapla(yukseklikler, lat=lat)
+            egim_yonu = egim_yonu_belirle(yukseklikler, lat=lat)
 
         # --- Hava + risk: sadece 30 dakikada bir yeniden hesapla ---
         if guncelleme_eskimi_mi(mevcut, dakika=30):
@@ -266,7 +269,7 @@ def yollar_getir(
             anahtar = (round(lat, 5), round(lon, 5))
             if anahtar not in _egim_onbellek:
                 yukseklikler = yukseklik_cek(lat, lon)
-                _egim_onbellek[anahtar] = egim_hesapla(yukseklikler) if yukseklikler else None
+                _egim_onbellek[anahtar] = egim_hesapla(yukseklikler, lat=lat) if yukseklikler else None
             return _egim_onbellek[anahtar]
 
         for yol in yollar:

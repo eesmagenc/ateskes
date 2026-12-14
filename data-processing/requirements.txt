@@ -7,3 +7,5 @@ geopandas
 overpy
 requests
 networkx
+pillow
+pytest

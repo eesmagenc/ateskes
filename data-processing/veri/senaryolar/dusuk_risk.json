@@ -1,0 +1,110 @@
+{
+ "id": "dusuk_risk",
+ "baslik": "Düşük risk — sakin hava, şehirden uzak küçük yangın",
+ "beklenen": "Az sayıda kritik alan etkilenir, ACİL kayıt olmaz; müdahale rotası en kısa rotaya yakın.",
+ "yanginlar": [
+  {
+   "ad": "Kuzeydoğu sırtları",
+   "lat": 36.893,
+   "lon": 28.305,
+   "risk": 0.294,
+   "egim_derece": 3.0,
+   "yukari_yon": 171,
+   "ruzgar_hizi": 8,
+   "ruzgar_yonu": 200,
+   "bas_yonu": 20,
+   "bas_yayilma_m_sa": 405,
+   "arka_yayilma_m_sa": 295
+  }
+ ],
+ "tahliye_sayim": {
+  "ACIL": 0,
+  "HAZIRLIK": 0,
+  "IZLE": 0
+ },
+ "tahliye_listesi": [],
+ "mudahale": {
+  "bulundu": true,
+  "istasyon": "Armutalan İtfaiye",
+  "yaklasma_yonu_derece": 260,
+  "hedef": [
+   36.89206405940891,
+   28.298363013802337
+  ],
+  "alternatifler": [
+   {
+    "istasyon": "İçmeler İtfaiye Müdürlüğü",
+    "sure_dk": 17.4
+   }
+  ],
+  "aciklama": "Armutalan İtfaiye → yangının 260° yönündeki (rüzgar üstü/arka) tarafına 7.4 km, ~9 dk. Baş (rüzgar altı) yönünden yaklaşılmıyor.",
+  "rota": {
+   "bulundu": true,
+   "profil": "itfaiye",
+   "uzunluk_m": 7353,
+   "sure_dk": 8.77,
+   "maliyet": 9.04,
+   "maks_egim_yuzde": 20.3,
+   "dik_yol_m": 275,
+   "maks_tehdit": 0.0,
+   "tehditli_yol_m": 0,
+   "yol_tipi_m": {
+    "tali_yol": 971,
+    "ana_yol": 6382
+   },
+   "genisletilen_dugum": 4900,
+   "hesap_ms": 66.16,
+   "baslangic_sapma_m": 18,
+   "hedef_sapma_m": 2038,
+   "aciklama": []
+  }
+ },
+ "karsilastirma": {
+  "onerilen": {
+   "bulundu": true,
+   "profil": "itfaiye",
+   "uzunluk_m": 7353,
+   "sure_dk": 8.77,
+   "maliyet": 9.04,
+   "maks_egim_yuzde": 20.3,
+   "dik_yol_m": 275,
+   "maks_tehdit": 0.0,
+   "tehditli_yol_m": 0,
+   "yol_tipi_m": {
+    "tali_yol": 971,
+    "ana_yol": 6382
+   },
+   "genisletilen_dugum": 4900,
+   "hesap_ms": 50.7,
+   "baslangic_sapma_m": 0,
+   "hedef_sapma_m": 2038,
+   "aciklama": [
+    "Önerilen rota en kısa rotayla aynı: yol üzerinde yangın tehdidi veya aşırı eğim yok."
+   ]
+  },
+  "en_kisa": {
+   "bulundu": true,
+   "profil": "itfaiye",
+   "uzunluk_m": 7353,
+   "sure_dk": 8.77,
+   "maliyet": 0.0,
+   "maks_egim_yuzde": 20.3,
+   "dik_yol_m": 275,
+   "maks_tehdit": 0.0,
+   "tehditli_yol_m": 0,
+   "yol_tipi_m": {
+    "tali_yol": 971,
+    "ana_yol": 6382
+   },
+   "genisletilen_dugum": 5048,
+   "hesap_ms": 1.21,
+   "baslangic_sapma_m": 0,
+   "hedef_sapma_m": 0,
+   "aciklama": []
+  },
+  "aciklama": [
+   "Önerilen rota en kısa rotayla aynı: yol üzerinde yangın tehdidi veya aşırı eğim yok."
+  ]
+ },
+ "hesap_suresi_sn": 0.51
+}
