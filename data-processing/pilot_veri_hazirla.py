@@ -10,6 +10,7 @@ akışlarını sabitle", "dış servis kesintisine karşı cache/fallback hazır
     dem.npz             — yükseklik rasteri (~30 m)
     yol_agi.json.gz     — yönlü yol grafı (eğim etiketli)
     noktalar.json       — kritik alanlar, itfaiye istasyonları, toplanma alanları
+    arazi.npz           — ESA WorldCover arazi örtüsü (~30 m)
     meta.json           — bbox, indirme tarihi, istatistikler
 Bu dosyalar repoya eklenir; demo/test internetsiz çalışır.
 """
@@ -19,6 +20,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
+from arazi_ortusu import AraziOrtusu, arazi_indir
 from dem import DEM, dem_indir
 from yol_agi import graf_kaydet, graf_kur, graf_yukle, osm_noktalari_cek, osm_yollari_cek
 
@@ -41,7 +43,7 @@ def hazirla(ad: str, yenile: bool = False):
     def var(dosya):
         return not yenile and os.path.exists(os.path.join(hedef, dosya))
 
-    print("1/3 DEM indiriliyor...")
+    print("1/4 DEM indiriliyor...")
     if var("dem.npz"):
         dem = DEM.yukle(os.path.join(hedef, "dem.npz"))
     else:
@@ -49,7 +51,7 @@ def hazirla(ad: str, yenile: bool = False):
         dem.kaydet(os.path.join(hedef, "dem.npz"))
     print(f"    {dem.yukseklik.shape} piksel, {dem.piksel_m:.1f} m/piksel")
 
-    print("2/3 OSM yol ağı indiriliyor...")
+    print("2/4 OSM yol ağı indiriliyor...")
     if var("yol_agi.json.gz"):
         G = graf_yukle(os.path.join(hedef, "yol_agi.json.gz"))
     else:
@@ -57,7 +59,7 @@ def hazirla(ad: str, yenile: bool = False):
         graf_kaydet(G, os.path.join(hedef, "yol_agi.json.gz"))
     print(f"    {G.number_of_nodes()} düğüm, {G.number_of_edges()} yönlü kenar")
 
-    print("3/3 Kritik alanlar / itfaiye / toplanma alanları indiriliyor...")
+    print("3/4 Kritik alanlar / itfaiye / toplanma alanları indiriliyor...")
     if var("noktalar.json"):
         with open(os.path.join(hedef, "noktalar.json"), encoding="utf-8") as f:
             noktalar = json.load(f)
@@ -65,6 +67,15 @@ def hazirla(ad: str, yenile: bool = False):
         noktalar = osm_noktalari_cek(*bbox)
         with open(os.path.join(hedef, "noktalar.json"), "w", encoding="utf-8") as f:
             json.dump(noktalar, f, ensure_ascii=False, indent=1)
+    print("4/4 Arazi örtüsü (ESA WorldCover) indiriliyor...")
+    if var("arazi.npz"):
+        arazi = AraziOrtusu.yukle(os.path.join(hedef, "arazi.npz"))
+    else:
+        arazi = arazi_indir(*bbox)
+        arazi.kaydet(os.path.join(hedef, "arazi.npz"))
+    print(f"    {arazi.sinif.shape} piksel, oranlar: "
+          f"{ {k: round(v, 3) for k, v in arazi.sinif_oranlari(*bbox).items()} }")
+
     sayim = {}
     for n in noktalar:
         sayim[n["tip"]] = sayim.get(n["tip"], 0) + 1
@@ -74,7 +85,8 @@ def hazirla(ad: str, yenile: bool = False):
         "ad": ad, "aciklama": bolge["aciklama"], "bbox": bbox,
         "indirme_zamani": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "kaynaklar": {"dem": "AWS Terrain Tiles (terrarium, SRTM tabanlı)",
-                      "yollar": "OpenStreetMap / Overpass API", "noktalar": "OpenStreetMap / Overpass API"},
+                      "yollar": "OpenStreetMap / Overpass API", "noktalar": "OpenStreetMap / Overpass API",
+                      "arazi": "ESA WorldCover 2021 v200 (10 m, ~30 m'ye örneklendi)"},
         "dugum": G.number_of_nodes(), "kenar": G.number_of_edges(), "nokta_sayim": sayim,
         "sure_sn": round(time.time() - t, 1),
     }

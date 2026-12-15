@@ -55,7 +55,8 @@ def _db_yanginlari() -> list[YanginNoktasi]:
         sonuc.append(YanginNoktasi(
             lat=b["lat"], lon=b["lon"], ruzgar_hizi=b["ruzgar_hizi"], ruzgar_yonu=b["yangin_yonu_derece"],
             sicaklik=b.get("sicaklik") or 30, nem=b.get("nem") or 30, egim_derece=b.get("egim_derece") or 0,
-            yukari_yon=YON_ACISI.get(yon) if isinstance(yon, str) else None, ad=b["bolge_id"]))
+            yukari_yon=YON_ACISI.get(yon) if isinstance(yon, str) else None, ad=b["bolge_id"],
+            yakit=round(p.arazi.yakit_orani(b["lat"], b["lon"], 150), 2) if p.arazi is not None else 1.0))
     return sonuc
 
 
@@ -72,12 +73,12 @@ def _yanginlar(senaryo: str | None) -> list[YanginNoktasi]:
 
 @lru_cache(maxsize=16)
 def _tehdit_onbellek(senaryo: str | None):
-    return TehditAlani(_yanginlar(senaryo))
+    return TehditAlani(_yanginlar(senaryo), arazi=pilot().arazi)
 
 
 def _tehdit(senaryo):
     # Senaryolar sabit → önbellekten; gerçek veri her istekte taze
-    return _tehdit_onbellek(senaryo) if senaryo else TehditAlani(_yanginlar(None))
+    return _tehdit_onbellek(senaryo) if senaryo else TehditAlani(_yanginlar(None), arazi=pilot().arazi)
 
 
 # ---------------------------------------------------------------------------
@@ -152,3 +153,39 @@ def tehdit_izgarasi(senaryo: str | None = Query(None), adim: int = Query(50, ge=
     tehdit = _tehdit(senaryo)
     return {"bbox": p.meta["bbox"], "noktalar": tehdit.izgara(*p.meta["bbox"], adim=adim),
             "tahmini_cevre_1sa": tehdit.tahmini_cevre(1), "tahmini_cevre_3sa": tehdit.tahmini_cevre(3)}
+
+
+# ---------------------------------------------------------------------------
+# Risk modeli (Ay 3 · Hafta 12)
+# ---------------------------------------------------------------------------
+@router.get("/risk", summary="Bir noktanın yangın çıkma riski (model_v1; kapsam dışıysa kural tabanlı yedek)")
+def risk(lat: float = Query(..., example=37.03), lon: float = Query(..., example=28.35),
+         gun: int = Query(0, ge=0, le=1, description="0 bugün, 1 yarın"),
+         sicaklik: float | None = None, nem: float | None = None, ruzgar: float | None = None,
+         egim: float | None = None):
+    from risk_modeli import risk_tahmini
+    return risk_tahmini(lat, lon, sicaklik, nem, ruzgar, egim, gun_ofseti=gun)
+
+
+@router.get("/risk-haritasi", summary="Muğla 0.1° hücrelerinde bugünkü/yarınki model riski (ısı haritası)")
+def risk_haritasi_endpoint(gun: int = Query(0, ge=0, le=1)):
+    from risk_modeli import risk_haritasi
+    try:
+        hucreler = risk_haritasi(gun)
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+    except Exception as e:  # canlı hava servisi
+        logger.exception("risk haritası")
+        raise HTTPException(502, f"Hava servisi yanıt vermedi: {type(e).__name__}")
+    return {"hucre_boyutu_derece": 0.1, "hucre_sayisi": len(hucreler), "hucreler": hucreler,
+            "not": "olasilik = o gün hücrede yeni yangın tespiti olasılığı (kalibre). Mayıs-Ekim dışında "
+                   "model kapsam dışıdır (kapsam_disi_mevsim=true); değerler yalnızca bilgi amaçlıdır."}
+
+
+@router.get("/model-karti", summary="Risk modeli v1 kartı: özellikler, metrikler, kapsam")
+def model_karti():
+    yol = os.path.join(os.path.dirname(__file__), "..", "data-processing", "modeller", "risk_model_v1.json")
+    if not os.path.exists(yol):
+        raise HTTPException(404, "Model henüz eğitilmedi (data-processing/model_egitimi.py)")
+    with open(yol, encoding="utf-8") as f:
+        return json.load(f)

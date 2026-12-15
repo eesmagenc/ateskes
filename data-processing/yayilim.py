@@ -14,6 +14,10 @@ Model (basitleştirilmiş, açıklanabilir — Rothermel değil):
      arka yönde 1'e inecek şekilde yöne bağlı uygulanır → eliptik tehdit alanı.
   3. ufuk_saat içinde o yönde katedilebilecek mesafe r(yön) = R0 · çarpan(yön) · ufuk.
   4. tehdit(p) = exp(-d / r(yön)).  d=0 → 1;  d=r → 0.37;  d=3r → 0.05.
+  5. (Ay 3) Arazi örtüsü verilirse: tehdit × (0.1 + 0.9 · çevredeki yakıt oranı) — deniz ve
+     şehir merkezi ormanla aynı tehdidi almaz. Yangının kendi hızı da yakıtla ölçeklenir.
+  6. (Ay 3) Belirsizlik: yayılma hızına ±%35 bant → varış süresi "erken/orta/geç" ve
+     tahmini çevre için iç/dış zarf.
 Birden fazla yangın noktası varsa tehditler bağımsız olaylar gibi birleşir:
   1 - Π(1 - tehdit_i).
 """
@@ -73,6 +77,7 @@ class YanginNoktasi:
     egim_derece: float = 0.0     # yangın noktasındaki arazi eğimi
     yukari_yon: float | None = None  # yokuş yukarı pusula açısı (None = düz)
     ad: str = ""
+    yakit: float = 1.0           # yangın noktasının çevresindeki yakıt çarpanı (arazi_ortusu, 0-1)
 
     @property
     def ruzgar_gittigi_yon(self) -> float:
@@ -84,7 +89,9 @@ class YanginNoktasi:
 
     @property
     def R0(self) -> float:
-        return baz_yayilma_hizi(kuruluk(self.sicaklik, self.nem))
+        # Yakıtsız yerde (kayalık, yerleşim) yangın çok yavaş ilerler; tamamen 0 yapmıyoruz
+        # çünkü ~30 m çözünürlükte karışık pikseller var.
+        return baz_yayilma_hizi(kuruluk(self.sicaklik, self.nem)) * max(self.yakit, 0.1)
 
     def yon_carpani(self, kerteriz: float) -> float:
         """Verilen yöndeki yayılma hızının R0'a oranı (1 ile YAYILMA_CARPANI_TAVANI arası)."""
@@ -110,14 +117,26 @@ class TehditAlani:
     yanginlar: list[YanginNoktasi]
     ufuk_saat: float = 1.0
     yasak_yaricap_m: float = 250.0  # bu mesafe içi araç için kesinlikle geçilemez
+    arazi: object = None            # arazi_ortusu.AraziOrtusu (verilirse yakıta duyarlı)
+    yakit_yaricap_m: float = 300.0
+    belirsizlik: float = 0.35       # yayılma hızındaki göreli belirsizlik (±%35, Ay 3 Hafta 10)
     _cache: dict = field(default_factory=dict, repr=False)
 
-    def ulasma_suresi_saat(self, lat: float, lon: float) -> float:
-        """En hızlı yangının bu noktaya tahmini ulaşma süresi (saat)."""
+    def yakit_carpani(self, lat: float, lon: float) -> float:
+        """Noktanın çevresindeki yanabilir örtüye göre 0.1-1 arası çarpan (arazi yoksa 1)."""
+        if self.arazi is None:
+            return 1.0
+        return 0.1 + 0.9 * self.arazi.yakit_orani(lat, lon, self.yakit_yaricap_m)
+
+    def ulasma_suresi_saat(self, lat: float, lon: float, senaryo: str = "orta") -> float:
+        """En hızlı yangının bu noktaya tahmini ulaşma süresi (saat).
+        senaryo: "erken" (hız +belirsizlik), "orta", "gec" (hız −belirsizlik)."""
+        k = {"erken": 1 + self.belirsizlik, "orta": 1.0, "gec": 1 - self.belirsizlik}[senaryo]
         en_az = math.inf
+        yk = self.yakit_carpani(lat, lon)
         for y in self.yanginlar:
             d = haversine_mesafe(y.lat, y.lon, lat, lon)
-            v = y.yayilma_hizi(_kerteriz(y.lat, y.lon, lat, lon))
+            v = y.yayilma_hizi(_kerteriz(y.lat, y.lon, lat, lon)) * k * yk
             en_az = min(en_az, d / v)
         return en_az
 
@@ -134,6 +153,8 @@ class TehditAlani:
             r = y.yayilma_hizi(_kerteriz(y.lat, y.lon, lat, lon)) * self.ufuk_saat
             guvenli *= 1 - math.exp(-d / r)
         t = 1 - guvenli
+        if t < 1.0:
+            t *= self.yakit_carpani(lat, lon)
         self._cache[anahtar] = t
         return t
 
@@ -150,14 +171,16 @@ class TehditAlani:
                     sonuc.append((round(float(lat), 5), round(float(lon), 5), round(t, 3)))
         return sonuc
 
-    def tahmini_cevre(self, saat: float, nokta_sayisi: int = 72):
-        """Her yangın için `saat` sonra tahmini yangın sınırı (GeoJSON için [lon, lat] halkası)."""
+    def tahmini_cevre(self, saat: float, nokta_sayisi: int = 72, carpan: float = 1.0):
+        """Her yangın için `saat` sonra tahmini yangın sınırı (GeoJSON için [lon, lat] halkası).
+        carpan: belirsizlik bandı için (ör. 1 ± belirsizlik). Yakıt etkisi ilk sürümde
+        çevreye yansıtılmaz (elips, en kötü durum zarfıdır)."""
         halkalar = []
         for y in self.yanginlar:
             halka = []
             for i in range(nokta_sayisi + 1):
                 b = 360 * i / nokta_sayisi
-                d = y.yayilma_hizi(b) * saat
+                d = y.yayilma_hizi(b) * saat * carpan
                 lat = y.lat + d * math.cos(math.radians(b)) / 111_320
                 lon = y.lon + d * math.sin(math.radians(b)) / (111_320 * math.cos(math.radians(y.lat)))
                 halka.append([round(lon, 6), round(lat, 6)])

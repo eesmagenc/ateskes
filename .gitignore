@@ -19,3 +19,7 @@ Thumbs.db
 
 # Backend (SQLite veritabanı)
 *.db
+
+# Sultan — büyük ham veri önbelleği (veri_seti.py yeniden indirir)
+data-processing/veri/ham/
+.pytest_cache/

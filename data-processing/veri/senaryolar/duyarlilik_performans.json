@@ -3,13 +3,13 @@
   {
    "deneme": "temel",
    "bulundu": true,
-   "istasyon": "Armutalan İtfaiye",
-   "uzunluk_km": 5.0,
-   "sure_dk": 12.2,
+   "istasyon": "İçmeler İtfaiye Müdürlüğü",
+   "uzunluk_km": 16.79,
+   "sure_dk": 26.6,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
-   "maks_egim": 25.1,
-   "dik_yol_m": 645
+   "tehditli_m": 1652,
+   "maks_egim": 26.6,
+   "dik_yol_m": 959
   },
   {
    "deneme": "w_tehdit=0.0",
@@ -18,7 +18,7 @@
    "uzunluk_km": 5.0,
    "sure_dk": 12.2,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
+   "tehditli_m": 4131,
    "maks_egim": 25.1,
    "dik_yol_m": 645
   },
@@ -29,7 +29,7 @@
    "uzunluk_km": 5.0,
    "sure_dk": 12.2,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
+   "tehditli_m": 4131,
    "maks_egim": 25.1,
    "dik_yol_m": 645
   },
@@ -37,7 +37,7 @@
    "deneme": "w_tehdit=12.0",
    "bulundu": true,
    "istasyon": "İçmeler İtfaiye Müdürlüğü",
-   "uzunluk_km": 16.77,
+   "uzunluk_km": 16.79,
    "sure_dk": 26.6,
    "maks_tehdit": 0.58,
    "tehditli_m": 1652,
@@ -51,7 +51,7 @@
    "uzunluk_km": 5.0,
    "sure_dk": 12.2,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
+   "tehditli_m": 4131,
    "maks_egim": 25.1,
    "dik_yol_m": 645
   },
@@ -59,7 +59,7 @@
    "deneme": "w_egim=1.5",
    "bulundu": true,
    "istasyon": "İçmeler İtfaiye Müdürlüğü",
-   "uzunluk_km": 16.77,
+   "uzunluk_km": 16.79,
    "sure_dk": 26.6,
    "maks_tehdit": 0.58,
    "tehditli_m": 1652,
@@ -69,13 +69,13 @@
   {
    "deneme": "w_sinir_ustu=0.0",
    "bulundu": true,
-   "istasyon": "Armutalan İtfaiye",
-   "uzunluk_km": 5.0,
-   "sure_dk": 12.2,
+   "istasyon": "İçmeler İtfaiye Müdürlüğü",
+   "uzunluk_km": 16.79,
+   "sure_dk": 26.6,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
-   "maks_egim": 25.1,
-   "dik_yol_m": 645
+   "tehditli_m": 1652,
+   "maks_egim": 26.6,
+   "dik_yol_m": 959
   },
   {
    "deneme": "w_sinir_ustu=5.0",
@@ -84,7 +84,7 @@
    "uzunluk_km": 5.0,
    "sure_dk": 12.2,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
+   "tehditli_m": 4131,
    "maks_egim": 25.1,
    "dik_yol_m": 645
   },
@@ -92,34 +92,34 @@
    "deneme": "tehdit_esigi=0.4",
    "bulundu": true,
    "istasyon": "İçmeler İtfaiye Müdürlüğü",
-   "uzunluk_km": 18.3,
-   "sure_dk": 36.2,
-   "maks_tehdit": 0.4,
-   "tehditli_m": 821,
+   "uzunluk_km": 18.39,
+   "sure_dk": 36.3,
+   "maks_tehdit": 0.39,
+   "tehditli_m": 888,
    "maks_egim": 26.6,
    "dik_yol_m": 1384
   },
   {
    "deneme": "tehdit_esigi=0.8",
    "bulundu": true,
-   "istasyon": "Armutalan İtfaiye",
-   "uzunluk_km": 5.0,
-   "sure_dk": 12.2,
+   "istasyon": "İçmeler İtfaiye Müdürlüğü",
+   "uzunluk_km": 16.79,
+   "sure_dk": 26.6,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
-   "maks_egim": 25.1,
-   "dik_yol_m": 645
+   "tehditli_m": 1652,
+   "maks_egim": 26.6,
+   "dik_yol_m": 959
   },
   {
    "deneme": "tehdit_esigi=1.01",
    "bulundu": true,
-   "istasyon": "Armutalan İtfaiye",
-   "uzunluk_km": 5.0,
-   "sure_dk": 12.2,
+   "istasyon": "İçmeler İtfaiye Müdürlüğü",
+   "uzunluk_km": 16.79,
+   "sure_dk": 26.6,
    "maks_tehdit": 0.58,
-   "tehditli_m": 5003,
-   "maks_egim": 25.1,
-   "dik_yol_m": 645
+   "tehditli_m": 1652,
+   "maks_egim": 26.6,
+   "dik_yol_m": 959
   },
   {
    "deneme": "egim_siniri=kapali",
@@ -128,14 +128,14 @@
    "uzunluk_km": 9.38,
    "sure_dk": 13.0,
    "maks_tehdit": 0.58,
-   "tehditli_m": 4830,
+   "tehditli_m": 3755,
    "maks_egim": 32.3,
    "dik_yol_m": 1036
   }
  ],
  "performans": {
-  "graf_yukleme_sn": 0.29,
-  "motor_hazirlama_sn": 0.04,
+  "graf_yukleme_sn": 0.27,
+  "motor_hazirlama_sn": 0.06,
   "dugum": 21888,
   "kenar": 45187,
   "rota": [
@@ -143,67 +143,67 @@
     "algoritma": "A*",
     "bulundu": true,
     "uzunluk_km": 16.9,
-    "genisletilen": 17259,
-    "ms": 250,
-    "maliyet": 70.109
+    "genisletilen": 17565,
+    "ms": 291,
+    "maliyet": 64.297
    },
    {
     "algoritma": "Dijkstra",
     "bulundu": true,
     "uzunluk_km": 16.9,
-    "genisletilen": 18066,
-    "ms": 238,
-    "maliyet": 70.109
+    "genisletilen": 18205,
+    "ms": 330,
+    "maliyet": 64.297
    },
    {
     "algoritma": "A*",
     "bulundu": true,
     "uzunluk_km": 9.3,
-    "genisletilen": 8267,
-    "ms": 122,
-    "maliyet": 28.211
+    "genisletilen": 6908,
+    "ms": 129,
+    "maliyet": 19.356
    },
    {
     "algoritma": "Dijkstra",
     "bulundu": true,
     "uzunluk_km": 9.3,
-    "genisletilen": 10064,
-    "ms": 144,
-    "maliyet": 28.211
+    "genisletilen": 8554,
+    "ms": 141,
+    "maliyet": 19.356
    },
    {
     "algoritma": "A*",
     "bulundu": true,
     "uzunluk_km": 12.7,
-    "genisletilen": 10137,
-    "ms": 175,
-    "maliyet": 35.383
+    "genisletilen": 9268,
+    "ms": 171,
+    "maliyet": 27.32
    },
    {
     "algoritma": "Dijkstra",
     "bulundu": true,
     "uzunluk_km": 12.7,
-    "genisletilen": 13082,
-    "ms": 194,
-    "maliyet": 35.383
+    "genisletilen": 11430,
+    "ms": 190,
+    "maliyet": 27.32
    },
    {
     "algoritma": "A*",
     "bulundu": true,
     "uzunluk_km": 9.5,
-    "genisletilen": 7072,
-    "ms": 124,
-    "maliyet": 27.956
+    "genisletilen": 6780,
+    "ms": 125,
+    "maliyet": 20.246
    },
    {
     "algoritma": "Dijkstra",
     "bulundu": true,
     "uzunluk_km": 9.5,
-    "genisletilen": 9059,
-    "ms": 122,
-    "maliyet": 27.956
+    "genisletilen": 8877,
+    "ms": 181,
+    "maliyet": 20.246
    }
   ],
-  "tahliye_listesi_sn": 0.51
+  "tahliye_listesi_sn": 0.42
  }
 }

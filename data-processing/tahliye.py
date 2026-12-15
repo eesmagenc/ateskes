@@ -48,6 +48,7 @@ class TahliyeKaydi:
     tahliye_dk: float | None
     hazirlik_dk: int
     guvenlik_payi_dk: float | None
+    guvenlik_payi_kotu_dk: float | None   # yangın %35 daha hızlı ilerlerse
     rota_uzunluk_km: float | None
     aciklama: str
 
@@ -92,6 +93,7 @@ def tahliye_listesi(motor: RotaMotoru, kritik_alanlar: list[dict], tehdit_alani:
             continue
         oncelik = oncelik_skoru(alan["tip"])
         varis_dk = tehdit_alani.ulasma_suresi_saat(alan["lat"], alan["lon"]) * 60
+        varis_erken_dk = tehdit_alani.ulasma_suresi_saat(alan["lat"], alan["lon"], "erken") * 60
         hazirlik = HAZIRLIK_DK.get(alan["tip"], VARSAYILAN_HAZIRLIK_DK)
 
         rota: RotaSonucu | None = None
@@ -103,7 +105,11 @@ def tahliye_listesi(motor: RotaMotoru, kritik_alanlar: list[dict], tehdit_alani:
                 rota = agac_yedek.rota(alan["lat"], alan["lon"])
         tahliye_dk = rota.sure_dk if rota is not None and rota.bulundu else None
         pay = None if tahliye_dk is None else varis_dk - tahliye_dk - hazirlik
+        pay_kotu = None if tahliye_dk is None else varis_erken_dk - tahliye_dk - hazirlik
+        # Belirsizlik: yangın beklenenden hızlı ilerlerse pay negatife düşüyorsa en az HAZIRLIK
         durum = _durum(t, pay)
+        if durum == "IZLE" and pay_kotu is not None and pay_kotu < 60:
+            durum = "HAZIRLIK"
         if rota is not None and not rota.bulundu:
             durum = "ACIL"
 
@@ -112,7 +118,8 @@ def tahliye_listesi(motor: RotaMotoru, kritik_alanlar: list[dict], tehdit_alani:
         elif pay is not None and pay < 0:
             aciklama = f"Yangın ~{varis_dk:.0f} dk'da ulaşabilir; hazırlık+tahliye {hazirlik + tahliye_dk:.0f} dk sürer. HEMEN başlatılmalı."
         elif pay is not None:
-            aciklama = f"Güvenlik payı {pay:.0f} dk (yangın ~{varis_dk:.0f} dk, hazırlık {hazirlik} dk, yol {tahliye_dk:.0f} dk)."
+            aciklama = (f"Güvenlik payı {pay:.0f} dk (yangın ~{varis_dk:.0f} dk, hazırlık {hazirlik} dk, yol {tahliye_dk:.0f} dk); "
+                        f"yangın beklenenden hızlıysa {pay_kotu:.0f} dk.")
         else:
             aciklama = f"Yangın ~{varis_dk:.0f} dk'da ulaşabilir."
 
@@ -122,6 +129,7 @@ def tahliye_listesi(motor: RotaMotoru, kritik_alanlar: list[dict], tehdit_alani:
             yangin_varis_dk=round(varis_dk, 1) if math.isfinite(varis_dk) else None,
             tahliye_dk=None if tahliye_dk is None else round(tahliye_dk, 1), hazirlik_dk=hazirlik,
             guvenlik_payi_dk=None if pay is None else round(pay, 1),
+            guvenlik_payi_kotu_dk=None if pay_kotu is None else round(pay_kotu, 1),
             rota_uzunluk_km=round(rota.uzunluk_m / 1000, 2) if rota is not None and rota.bulundu else None,
             aciklama=aciklama,
         ))

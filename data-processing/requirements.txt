@@ -9,3 +9,5 @@ requests
 networkx
 pillow
 pytest
+rasterio
+joblib

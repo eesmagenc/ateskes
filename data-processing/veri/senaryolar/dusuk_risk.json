@@ -13,8 +13,8 @@
    "ruzgar_hizi": 8,
    "ruzgar_yonu": 200,
    "bas_yonu": 20,
-   "bas_yayilma_m_sa": 405,
-   "arka_yayilma_m_sa": 295
+   "bas_yayilma_m_sa": 401,
+   "arka_yayilma_m_sa": 292
   }
  ],
  "tahliye_sayim": {
@@ -53,7 +53,7 @@
     "ana_yol": 6382
    },
    "genisletilen_dugum": 4900,
-   "hesap_ms": 66.16,
+   "hesap_ms": 72.31,
    "baslangic_sapma_m": 18,
    "hedef_sapma_m": 2038,
    "aciklama": []
@@ -75,7 +75,7 @@
     "ana_yol": 6382
    },
    "genisletilen_dugum": 4900,
-   "hesap_ms": 50.7,
+   "hesap_ms": 52.41,
    "baslangic_sapma_m": 0,
    "hedef_sapma_m": 2038,
    "aciklama": [
@@ -97,7 +97,7 @@
     "ana_yol": 6382
    },
    "genisletilen_dugum": 5048,
-   "hesap_ms": 1.21,
+   "hesap_ms": 1.26,
    "baslangic_sapma_m": 0,
    "hedef_sapma_m": 0,
    "aciklama": []
@@ -106,5 +106,5 @@
    "Önerilen rota en kısa rotayla aynı: yol üzerinde yangın tehdidi veya aşırı eğim yok."
   ]
  },
- "hesap_suresi_sn": 0.51
+ "hesap_suresi_sn": 0.62
 }

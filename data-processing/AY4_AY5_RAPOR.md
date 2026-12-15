@@ -1,6 +1,9 @@
 # AteşKes — Ay 4-5 Raporu (Sultan: Veri İşleme & Model)
 
 Rota zekâsı, tahliye önceliklendirmesi, dinamik rota, pilot senaryolar, performans.
+> Eksik kalan Ay 2-3 işleri (veri standardı, kalite, FWI, arazi örtüsü, risk modeli v1) sonradan tamamlandı: **`AY2_AY3_RAPOR.md`**.
+> Arazi örtüsü eklendiği için bu rapordaki senaryo sayıları güncel `veri/senaryolar/ozet.md` ile farklılık gösterebilir.
+
 Tüm sayılar `python senaryolar.py` çıktısından (`veri/senaryolar/ozet.md`) alınmıştır ve tekrar üretilebilir.
 
 ## 1. Özet

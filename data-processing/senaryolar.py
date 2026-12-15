@@ -21,6 +21,7 @@ import time
 from dataclasses import replace
 from functools import lru_cache
 
+from arazi_ortusu import AraziOrtusu
 from dem import DEM
 from rota import MaliyetAyarlari, RotaMotoru, rotalari_karsilastir, rotayi_yeniden_degerlendir
 from tahliye import mudahale_plani, tahliye_listesi
@@ -38,6 +39,8 @@ class PilotVeri:
     def __init__(self, ad="marmaris"):
         k = os.path.join(KLASOR, "veri", f"pilot_{ad}")
         self.dem = DEM.yukle(os.path.join(k, "dem.npz"))
+        ay = os.path.join(k, "arazi.npz")
+        self.arazi = AraziOrtusu.yukle(ay) if os.path.exists(ay) else None
         self.G = graf_yukle(os.path.join(k, "yol_agi.json.gz"))
         self.motor = RotaMotoru(self.G)
         with open(os.path.join(k, "noktalar.json"), encoding="utf-8") as f:
@@ -50,6 +53,8 @@ class PilotVeri:
     def yangin(self, lat, lon, **hava) -> YanginNoktasi:
         """Eğim ve yokuş yukarı yön DEM'den otomatik alınır."""
         egim = self.dem.egim_al(lat, lon)
+        if self.arazi is not None and "yakit" not in hava:
+            hava["yakit"] = round(self.arazi.yakit_orani(lat, lon, 150), 2)
         return YanginNoktasi(lat=lat, lon=lon, egim_derece=round(egim, 1),
                              yukari_yon=round(self.dem.yukari_yon_al(lat, lon)) if egim >= 2 else None, **hava)
 
@@ -120,6 +125,9 @@ def _geojson(yanginlar, tehdit, mudahale, karsilastirma, kayitlar, tahliye_rotal
     for saat in (1, 3):
         for halka in tehdit.tahmini_cevre(saat):
             f.append(_ozellik({"type": "Polygon", "coordinates": [halka]}, katman="tahmini_cevre", saat=saat))
+        for halka in tehdit.tahmini_cevre(saat, carpan=1 + tehdit.belirsizlik):
+            f.append(_ozellik({"type": "Polygon", "coordinates": [halka]}, katman="tahmini_cevre_kotu", saat=saat,
+                              aciklama="Yangın %35 daha hızlı ilerlerse"))
     if karsilastirma and karsilastirma["en_kisa"].bulundu:
         f.append(karsilastirma["en_kisa"].geojson({"katman": "rota_en_kisa_reddedilen"}))
     if mudahale.get("bulundu"):
@@ -144,7 +152,7 @@ def senaryo_calistir(sid: str, kaydet: bool = True, ayar: MaliyetAyarlari | None
         return _dinamik_calistir(sid, kaydet)
     t0 = time.perf_counter()
     yanginlar = _yanginlari_kur(p, tanim)
-    tehdit = TehditAlani(yanginlar)
+    tehdit = TehditAlani(yanginlar, arazi=p.arazi)
     mudahale = mudahale_plani(p.motor, yanginlar[0], tehdit, p.itfaiyeler, ayar)
     karsilastirma = None
     if mudahale.get("bulundu"):
@@ -193,7 +201,7 @@ def _dinamik_calistir(sid: str, kaydet: bool) -> dict:
     ek = dict(s["ek_yangin"])
     yanginlar1.append(p.yangin(**ek, ruzgar_hizi=s["ruzgar_hizi"], ruzgar_yonu=s["ruzgar_yonu"],
                                sicaklik=yanginlar0[0].sicaklik, nem=yanginlar0[0].nem))
-    tehdit1 = TehditAlani(yanginlar1)
+    tehdit1 = TehditAlani(yanginlar1, arazi=p.arazi)
 
     t0 = time.perf_counter()
     mudahale_degerlendirme = None
@@ -243,7 +251,7 @@ def duyarlilik_analizi(sid: str = "yuksek_risk") -> list[dict]:
     """Ağırlıklar değişince müdahale rotası nasıl değişiyor?"""
     p = pilot()
     yanginlar = _yanginlari_kur(p, SENARYOLAR[sid])
-    tehdit = TehditAlani(yanginlar)
+    tehdit = TehditAlani(yanginlar, arazi=p.arazi)
     temel = MaliyetAyarlari()
     denemeler = [("temel", temel)]
     denemeler += [(f"w_tehdit={w}", replace(temel, w_tehdit=w)) for w in (0.0, 2.0, 12.0)]
@@ -286,14 +294,14 @@ def performans_olc() -> dict:
     satirlar = []
     for bas, hedef in ciftler:
         for sezgi in (True, False):
-            tehdit = TehditAlani(yanginlar)  # soğuk önbellek: en kötü durum
+            tehdit = TehditAlani(yanginlar, arazi=p.arazi)  # soğuk önbellek: en kötü durum
             r = motor.rota_bul(*bas, *hedef, tehdit, "itfaiye", sezgi_kullan=sezgi)
             satirlar.append({"algoritma": "A*" if sezgi else "Dijkstra", "bulundu": r.bulundu,
                              "uzunluk_km": round(r.uzunluk_m / 1000, 1),
                              "genisletilen": r.genisletilen_dugum, "ms": round(r.hesap_ms), "maliyet": round(r.maliyet, 3)})
     sonuc["rota"] = satirlar
     t = time.perf_counter()
-    tahliye_listesi(p.motor, p.noktalar, TehditAlani(yanginlar), p.toplanma)
+    tahliye_listesi(p.motor, p.noktalar, TehditAlani(yanginlar, arazi=p.arazi), p.toplanma)
     sonuc["tahliye_listesi_sn"] = round(time.perf_counter() - t, 2)
     return sonuc
 
@@ -334,7 +342,7 @@ def hepsini_calistir():
         ilk = [k for k in s["tahliye_listesi"]][:8]
         if ilk:
             md.append("\n" + _md_tablo(ilk, ["sira", "isim", "tip", "durum", "tehdit", "tahliye_skoru",
-                                            "yangin_varis_dk", "tahliye_dk", "guvenlik_payi_dk"]))
+                                            "yangin_varis_dk", "tahliye_dk", "guvenlik_payi_dk", "guvenlik_payi_kotu_dk"]))
         md.append(f"\nHesap süresi: {s['hesap_suresi_sn']} sn\n")
 
     print("→ duyarlılık analizi")
