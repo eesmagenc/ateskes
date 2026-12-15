@@ -80,11 +80,26 @@ def hava_ve_fwi(noktalar: list[tuple[float, float]]) -> dict[tuple[float, float]
             eksik.append(n)
     for k in range(0, len(eksik), 50):
         grup = eksik[k:k + 50]
-        r = requests.get(TAHMIN_URL, timeout=30, params={
-            "latitude": ",".join(str(a) for a, _ in grup), "longitude": ",".join(str(b) for _, b in grup),
-            "daily": ",".join(METEO_DEGISKENLER), "past_days": 92, "forecast_days": 2, "timezone": "Europe/Istanbul"})
-        r.raise_for_status()
-        yanit = r.json()
+        params = {"latitude": ",".join(str(a) for a, _ in grup), "longitude": ",".join(str(b) for _, b in grup),
+                  "daily": ",".join(METEO_DEGISKENLER), "past_days": 92, "forecast_days": 2, "timezone": "Europe/Istanbul"}
+        yanit = None
+        for deneme in range(2):   # servis yoğunken yavaşlayabiliyor (429 / 15+ sn): bir kez daha dene
+            try:
+                r = requests.get(TAHMIN_URL, timeout=60, params=params)
+                r.raise_for_status()
+                yanit = r.json()
+                break
+            except requests.RequestException:
+                if deneme == 1:
+                    # Son çare: önbellekteki ESKİ veriyi kullan (varsa), yoksa hatayı yukarı ilet
+                    eski = {n: _hava_onbellek[n][1] for n in grup if n in _hava_onbellek}
+                    if len(eski) == len(grup):
+                        sonuc.update(eski)
+                        break
+                    raise
+                time.sleep(3)
+        if yanit is None:
+            continue
         yanit = yanit if isinstance(yanit, list) else [yanit]
         for n, j in zip(grup, yanit):
             d = pd.DataFrame(j["daily"]).rename(columns={

@@ -74,11 +74,13 @@ güvenilmezdi — ilk denemede bu yüzden yanlış model seçiliyordu.
 | Kural tabanlı skor (eski `risk_skoru`) | 0.581 | 0.17 | 1.7× |
 | FWI tek başına | 0.671 | 0.33 | 3.3× |
 | Lojistik regresyon | 0.702 | 0.35 | 3.5× |
-| **HistGradientBoosting (model_v1)** | **0.742** | **0.37** | **3.7×** |
+| **HistGradientBoosting, monoton kısıtlı (model_v1)** | **0.731** | **0.43** | **4.3×** |
 
-Doğrulamada da sıralama aynı (HGB 0.755 / 3.9×, lojistik 0.734, FWI 0.667, kural 0.615).
+Doğrulamada da sıralama aynı (HGB 0.758 / 3.9×, lojistik 0.734, FWI 0.667, kural 0.615).
+Ay 6'da modele **monoton kısıt** eklendi (sıcaklık/rüzgar/kuraklık arttıkça risk azalamaz, nem/yağış arttıkça artamaz):
+kısıtsız model az örnekle ters ilişkiler öğreniyordu; kısıt doğrulama PR-AUC'sini de iyileştirdi (bkz. `dogrulama.py`).
 
-Okuma: alarm bütçesi "en riskli %10 hücre-gün" olursa model **yangınların %37'sini** yakalıyor; rastgele seçim %10
+Okuma: alarm bütçesi "en riskli %10 hücre-gün" olursa model **yangınların %43'ünü** yakalıyor; rastgele seçim %10
 yakalardı. Eski kural tabanlı skor rastgeleden ancak biraz iyi — **ağırlıklarının elle seçildiği bu skorun yerine
 veriyle doğrulanmış bir modelin gelmesi bu ayın ana çıktısı**. FWI tek başına güçlü bir taban; model ondan
 anlamlı ama mütevazı biçimde daha iyi.
@@ -86,8 +88,8 @@ anlamlı ama mütevazı biçimde daha iyi.
 **Kalibrasyon:** test yılında 5 kovada tahmin edilen ve gerçekleşen oranlar örtüşüyor (ör. en üst kova
 %0.35 tahmin / %0.34 gerçek). Bu yüzden arayüzde "taban riskin X katı" (`goreli_risk`) güvenle gösterilebilir.
 
-**En etkili özellikler:** DC (kuraklık kodu, ~2 aylık birikim), yükseklik, minimum nem, ISI, FWI, yerleşim oranı,
-mevsim. Yani anlık sıcaklıktan çok **birikmiş kuraklık** belirleyici — FWI'yı eklemenin gerekçesi bu.
+**En etkili özellikler:** mevsim, yükseklik, DC (kuraklık kodu, ~2 aylık birikim), tarım oranı, minimum nem,
+rüzgar, FWI. Yani anlık sıcaklıktan çok **birikmiş kuraklık** belirleyici — FWI'yı eklemenin gerekçesi bu.
 
 **Hata analizi:** yanlış alarmların büyük kısmı Haziran-Ağustos ve Ekim'de, FWI'nın zaten yüksek olduğu günler:
 "hava çok riskli ama tutuşturan olmadı". Kaçan yangınlar daha ormanlık (ağaç+maki %63) ve FWI'sı daha düşük

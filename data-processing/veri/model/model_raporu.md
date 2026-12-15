@@ -1,6 +1,6 @@
 # Risk modeli v1 — değerlendirme raporu
 
-Oluşturma: 2026-12-15T06:47:37+00:00  ·  Seçilen model: **hgb** (doğrulama PR-AUC'sine göre)
+Oluşturma: 2026-12-15T13:16:03+00:00  ·  Seçilen model: **hgb** (doğrulama PR-AUC'sine göre)
 
 ## Veri
 
@@ -15,7 +15,7 @@ Oluşturma: 2026-12-15T06:47:37+00:00  ·  Seçilen model: **hgb** (doğrulama P
 | kural_v2 | 0.581 | 0.0020 | — | 0.17 | 0.0021 | 1.7× |
 | fwi | 0.671 | 0.0040 | — | 0.33 | 0.0039 | 3.3× |
 | lojistik | 0.702 | 0.0081 | 0.001200 | 0.35 | 0.0042 | 3.5× |
-| hgb | 0.742 | 0.0062 | 0.001200 | 0.37 | 0.0044 | 3.7× |
+| hgb | 0.731 | 0.0055 | 0.001200 | 0.43 | 0.0052 | 4.3× |
 
 Taban oran (test): %0.120. PR-AUC rastgele tahminde taban orana eşittir; kural/FWI satırları olasılık değil skor olduğu için Brier verilmez.
 
@@ -28,38 +28,38 @@ Karşılaştırma: her güne taban oranı veren sabit tahminin Brier'i 0.001201.
 | kural_v2 | 0.615 | 0.0029 | 0.26 | 2.6× |
 | fwi | 0.667 | 0.0027 | 0.28 | 2.8× |
 | lojistik | 0.734 | 0.0034 | 0.34 | 3.4× |
-| hgb | 0.755 | 0.0039 | 0.39 | 3.9× |
+| hgb | 0.758 | 0.0041 | 0.39 | 3.9× |
 
 ## En etkili özellikler (permütasyon önemi, son doğrulama yılında PR-AUC düşüşü)
 
-1. `dc` — +0.0236
-2. `yukseklik_ort` — +0.0159
-3. `nem_min` — +0.0114
-4. `isi` — +0.0092
-5. `fwi` — +0.0092
-6. `oran_yerlesim` — +0.0077
-7. `yil_gunu_sin` — +0.0068
-8. `yil_gunu_cos` — +0.0057
+1. `yil_gunu_cos` — +0.0218
+2. `yukseklik_ort` — +0.0169
+3. `dc` — +0.0150
+4. `oran_tarim` — +0.0143
+5. `nem_min` — +0.0139
+6. `ruzgar_maks` — +0.0132
+7. `ruzgar_ort` — +0.0126
+8. `fwi` — +0.0121
 
 ## Kalibrasyon (test yılı, 5 kova)
 
 | Kova | Ort. tahmin | Gerçek oran | n |
 |---|---|---|---|
-| 0 | 0.0003 | 0.0005 | 7652 |
-| 1 | 0.0004 | 0.0004 | 7651 |
-| 2 | 0.0005 | 0.0006 | 7651 |
-| 3 | 0.0009 | 0.0010 | 7651 |
-| 4 | 0.0035 | 0.0034 | 7651 |
+| 0 | 0.0002 | 0.0005 | 7652 |
+| 1 | 0.0003 | 0.0005 | 7651 |
+| 2 | 0.0005 | 0.0004 | 7651 |
+| 3 | 0.0009 | 0.0013 | 7651 |
+| 4 | 0.0038 | 0.0033 | 7651 |
 
 ## Hata analizi (en riskli %10'a alarm verildiğinde)
 
-Alarm eşiği: olasılık ≥ 0.00221
+Alarm eşiği: olasılık ≥ 0.00229
 
 | Grup | n | Ort. FWI | Ort. nem | Ağaç+maki | Yerleşim | Tarım | Aylar |
 |---|---|---|---|---|---|---|---|
-| Doğru alarm | 17 | 58.5 | 19.1 | 0.523 | 0.024 | 0.201 | {6: 2, 8: 7, 10: 8} |
-| Yanlış alarm | 3810 | 51.6 | 24.2 | 0.507 | 0.027 | 0.197 | {5: 186, 6: 773, 7: 643, 8: 551, 9: 199, 10: 1458} |
-| Kaçan yangın | 29 | 44.4 | 25.6 | 0.626 | 0.015 | 0.134 | {5: 1, 6: 4, 7: 2, 8: 10, 9: 6, 10: 6} |
+| Doğru alarm | 20 | 57.4 | 21.9 | 0.459 | 0.027 | 0.212 | {6: 4, 8: 7, 9: 1, 10: 8} |
+| Yanlış alarm | 3806 | 52.4 | 23.5 | 0.516 | 0.027 | 0.19 | {5: 172, 6: 977, 7: 589, 8: 562, 9: 183, 10: 1323} |
+| Kaçan yangın | 26 | 43.6 | 24.2 | 0.688 | 0.011 | 0.118 | {5: 1, 6: 2, 7: 2, 8: 10, 9: 5, 10: 6} |
 
 ## Sınırlamalar
 

@@ -1,7 +1,7 @@
 {
   "model": "risk_model_v1",
   "algoritma": "hgb",
-  "olusturma": "2026-12-15T06:47:37+00:00",
+  "olusturma": "2026-12-15T13:16:03+00:00",
   "ozellikler": {
     "sicaklik_maks": {
       "aciklama": "Günlük en yüksek sıcaklık",
@@ -111,25 +111,25 @@
     "test": 38256
   },
   "egitim_taban_oran": 0.001098,
-  "alarm_esigi_ust10": 0.00221,
+  "alarm_esigi_ust10": 0.00229,
   "metrikler_dogrulama": {
-    "roc_auc": 0.7551,
-    "pr_auc": 0.0039,
+    "roc_auc": 0.7585,
+    "pr_auc": 0.0041,
     "taban_oran": 0.001,
-    "recall_ust10": 0.3861,
-    "precision_ust10": 0.004,
-    "lift_ust10": 3.8607,
+    "recall_ust10": 0.3924,
+    "precision_ust10": 0.0041,
+    "lift_ust10": 3.9239,
     "brier_kalibre": 0.001032
   },
   "metrikler_test": {
-    "roc_auc": 0.7415,
-    "pr_auc": 0.0062,
+    "roc_auc": 0.7308,
+    "pr_auc": 0.0055,
     "taban_oran": 0.0012,
     "brier": 0.0012,
-    "recall_ust10": 0.3696,
-    "precision_ust10": 0.0044,
-    "lift_ust10": 3.6953,
-    "brier_ham": 0.001199
+    "recall_ust10": 0.4348,
+    "precision_ust10": 0.0052,
+    "lift_ust10": 4.3474,
+    "brier_ham": 0.001202
   },
   "hedef_tanimi": "Hücrede (0.1°) o gün VIIRS ile yeni bitki örtüsü yangını tespiti (önceki 3 günde komşu hücreler dahil tespit yok)",
   "kapsam": "Muğla ve çevresi, Mayıs-Ekim. Başka bölge/mevsimde doğrulanmadı."

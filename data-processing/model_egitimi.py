@@ -102,8 +102,19 @@ def lojistik_kur():
     return make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=0.5))
 
 
+# Monoton kısıtlar (Ay 6): fiziksel olarak riski ARTIRMASI gereken (+1) ve AZALTMASI gereken (-1) özellikler.
+# Az pozitif örnekle (≈200 yangın) kısıtsız model gürültüyü ezberleyip "sıcaklık artınca risk düşer" gibi
+# ters ilişkiler öğreniyordu (dogrulama.py, bölüm 4). Kısıt ileri-zincirli doğrulamada PR-AUC'yi de iyileştirdi.
+ARTIRAN = {"sicaklik_maks", "ruzgar_ort", "ruzgar_maks", "yagissiz_gun", "ffmc", "dmc", "dc", "isi", "bui", "fwi"}
+AZALTAN = {"nem_min", "yagis"}
+
+
+def monoton_kisitlar(ozellikler=None):
+    return [1 if f in ARTIRAN else -1 if f in AZALTAN else 0 for f in (ozellikler or OZELLIK_LISTESI)]
+
+
 def hgb_kur():
-    return HistGradientBoostingClassifier(learning_rate=0.05, max_iter=300, max_leaf_nodes=8,
+    return HistGradientBoostingClassifier(monotonic_cst=monoton_kisitlar(),learning_rate=0.05, max_iter=300, max_leaf_nodes=8,
                                           min_samples_leaf=500, l2_regularization=2.0,
                                           early_stopping=True, validation_fraction=0.15, random_state=42)
 
