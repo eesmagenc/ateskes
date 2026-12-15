@@ -1,0 +1,1633 @@
+[
+ {
+  "osm_id": "n1406862577",
+  "tip": "otel",
+  "isim": "Labranda Mares Marmaris",
+  "lat": 36.8234641,
+  "lon": 28.2427005
+ },
+ {
+  "osm_id": "n1861204846",
+  "tip": "koy",
+  "isim": "Yeşilbelde",
+  "lat": 36.8860092,
+  "lon": 28.2229673
+ },
+ {
+  "osm_id": "n2191609451",
+  "tip": "otel",
+  "isim": "Soykan Hotel",
+  "lat": 36.8490867,
+  "lon": 28.253684
+ },
+ {
+  "osm_id": "n2893771134",
+  "tip": "otel",
+  "isim": "Anerissa Hotel",
+  "lat": 36.8366883,
+  "lon": 28.2958343
+ },
+ {
+  "osm_id": "n2918326451",
+  "tip": "otel",
+  "isim": "Asli Hotel",
+  "lat": 36.844178,
+  "lon": 28.2556124
+ },
+ {
+  "osm_id": "n2937843729",
+  "tip": "otel",
+  "isim": "Ideal Panorama",
+  "lat": 36.8335895,
+  "lon": 28.2417952
+ },
+ {
+  "osm_id": "n2967228597",
+  "tip": "otel",
+  "isim": "Çarıkçı Hotel",
+  "lat": 36.8362333,
+  "lon": 28.2963116
+ },
+ {
+  "osm_id": "n2969864187",
+  "tip": "otel",
+  "isim": "Missing Link",
+  "lat": 36.8354305,
+  "lon": 28.2983038
+ },
+ {
+  "osm_id": "n2993952999",
+  "tip": "otel",
+  "isim": "Karen Hotel",
+  "lat": 36.8417969,
+  "lon": 28.2521737
+ },
+ {
+  "osm_id": "n2993953000",
+  "tip": "otel",
+  "isim": "Blue Bays Hotel",
+  "lat": 36.8424772,
+  "lon": 28.2525229
+ },
+ {
+  "osm_id": "n2993953001",
+  "tip": "otel",
+  "isim": "Green Nature Diamond",
+  "lat": 36.8407285,
+  "lon": 28.2501337
+ },
+ {
+  "osm_id": "n2993953002",
+  "tip": "otel",
+  "isim": "Elegance Hotel",
+  "lat": 36.8416246,
+  "lon": 28.2533357
+ },
+ {
+  "osm_id": "n2993953003",
+  "tip": "otel",
+  "isim": "Gold Kaya Hotel",
+  "lat": 36.8425878,
+  "lon": 28.2529771
+ },
+ {
+  "osm_id": "n2993953004",
+  "tip": "otel",
+  "isim": "Sesin Hotel",
+  "lat": 36.8414789,
+  "lon": 28.2519557
+ },
+ {
+  "osm_id": "n3115482572",
+  "tip": "otel",
+  "isim": "Malibu Beach Hotel",
+  "lat": 36.8439593,
+  "lon": 28.2559614
+ },
+ {
+  "osm_id": "n3693814549",
+  "tip": "otel",
+  "isim": "Miray Hotel",
+  "lat": 36.8021803,
+  "lon": 28.2317713
+ },
+ {
+  "osm_id": "n3799695317",
+  "tip": "otel",
+  "isim": "Monte Hotel",
+  "lat": 36.8280497,
+  "lon": 28.2430109
+ },
+ {
+  "osm_id": "n3799695391",
+  "tip": "otel",
+  "isim": "Grand Yazici Turban",
+  "lat": 36.8279195,
+  "lon": 28.2416205
+ },
+ {
+  "osm_id": "n3799709932",
+  "tip": "otel",
+  "isim": "Marmaris Park Hotel",
+  "lat": 36.8162724,
+  "lon": 28.2418658
+ },
+ {
+  "osm_id": "n3799709933",
+  "tip": "otel",
+  "isim": "Marmaris Palace",
+  "lat": 36.8195628,
+  "lon": 28.2429134
+ },
+ {
+  "osm_id": "n3799713749",
+  "tip": "otel",
+  "isim": "Sentido Sea star Hotel",
+  "lat": 36.8075929,
+  "lon": 28.2327521
+ },
+ {
+  "osm_id": "n3799713750",
+  "tip": "otel",
+  "isim": "Quadas",
+  "lat": 36.8078352,
+  "lon": 28.233357
+ },
+ {
+  "osm_id": "n3799716706",
+  "tip": "otel",
+  "isim": "Marti Resort",
+  "lat": 36.8062342,
+  "lon": 28.231352
+ },
+ {
+  "osm_id": "n3799716707",
+  "tip": "otel",
+  "isim": "Fortuna Beach",
+  "lat": 36.8051525,
+  "lon": 28.2315839
+ },
+ {
+  "osm_id": "n3799717190",
+  "tip": "otel",
+  "isim": "Marti La Perla",
+  "lat": 36.8043755,
+  "lon": 28.2318098
+ },
+ {
+  "osm_id": "n3799723300",
+  "tip": "otel",
+  "isim": "Munamar Beach Hotel",
+  "lat": 36.8002319,
+  "lon": 28.2351109
+ },
+ {
+  "osm_id": "n3799723301",
+  "tip": "otel",
+  "isim": "Mirage World",
+  "lat": 36.7994079,
+  "lon": 28.2344458
+ },
+ {
+  "osm_id": "n3799733693",
+  "tip": "otel",
+  "isim": "Sun Bay",
+  "lat": 36.84148,
+  "lon": 28.2511517
+ },
+ {
+  "osm_id": "n3799733694",
+  "tip": "otel",
+  "isim": "Amore hotel",
+  "lat": 36.845209,
+  "lon": 28.2552664
+ },
+ {
+  "osm_id": "n3799738415",
+  "tip": "otel",
+  "isim": "Almena City Hotel",
+  "lat": 36.8466366,
+  "lon": 28.2572511
+ },
+ {
+  "osm_id": "n3799739071",
+  "tip": "otel",
+  "isim": "Reis Maris Hotel",
+  "lat": 36.8478894,
+  "lon": 28.2592385
+ },
+ {
+  "osm_id": "n3799747412",
+  "tip": "otel",
+  "isim": "Grand Panorama Hotel",
+  "lat": 36.8558018,
+  "lon": 28.2372589
+ },
+ {
+  "osm_id": "n3906054791",
+  "tip": "otel",
+  "isim": "D-Resort Grand Azur Marmaris",
+  "lat": 36.8386093,
+  "lon": 28.248151
+ },
+ {
+  "osm_id": "n4302896518",
+  "tip": "otel",
+  "isim": "Exelsior Otel",
+  "lat": 36.85687,
+  "lon": 28.2564953
+ },
+ {
+  "osm_id": "n4302899999",
+  "tip": "otel",
+  "isim": "Pine Maris Apart",
+  "lat": 36.857204,
+  "lon": 28.2573456
+ },
+ {
+  "osm_id": "n4513917089",
+  "tip": "otel",
+  "isim": "Metropolfinnclub",
+  "lat": 36.8535271,
+  "lon": 28.2635377
+ },
+ {
+  "osm_id": "n4830212321",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8519681,
+  "lon": 28.263571
+ },
+ {
+  "osm_id": "n4833008723",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8228691,
+  "lon": 28.3153232
+ },
+ {
+  "osm_id": "n4880336521",
+  "tip": "otel",
+  "isim": "Club Munamar Beach Resort",
+  "lat": 36.7995962,
+  "lon": 28.2335127
+ },
+ {
+  "osm_id": "n5015297821",
+  "tip": "otel",
+  "isim": "Göl-Mar Beach",
+  "lat": 36.7991841,
+  "lon": 28.2379774
+ },
+ {
+  "osm_id": "n5046268228",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8444948,
+  "lon": 28.256468
+ },
+ {
+  "osm_id": "n5053737722",
+  "tip": "saglik_ocagi",
+  "isim": "Meydan Klinik",
+  "lat": 36.8433267,
+  "lon": 28.2519973
+ },
+ {
+  "osm_id": "n5054503221",
+  "tip": "otel",
+  "isim": "Pineta Club",
+  "lat": 36.8396553,
+  "lon": 28.2450184
+ },
+ {
+  "osm_id": "n5094773122",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8289291,
+  "lon": 28.2425814
+ },
+ {
+  "osm_id": "n5254300432",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8522926,
+  "lon": 28.2561186
+ },
+ {
+  "osm_id": "n5512972200",
+  "tip": "saglik_ocagi",
+  "isim": "Özel Armutalan Polikliniği",
+  "lat": 36.8559693,
+  "lon": 28.2371083
+ },
+ {
+  "osm_id": "n5512972270",
+  "tip": "saglik_ocagi",
+  "isim": "Dr. Bora Turizm, Medikal Sağlık Hizmetleri",
+  "lat": 36.8430929,
+  "lon": 28.2513662
+ },
+ {
+  "osm_id": "n5512972292",
+  "tip": "saglik_ocagi",
+  "isim": "Op. Dr. Güray Alın Ortopedi ve Travmatoloji Uzmanı",
+  "lat": 36.8494426,
+  "lon": 28.2543978
+ },
+ {
+  "osm_id": "n5512972303",
+  "tip": "huzurevi",
+  "isim": "İkinci Bahar Huzur Evi",
+  "lat": 36.8552761,
+  "lon": 28.279101
+ },
+ {
+  "osm_id": "n5541855298",
+  "tip": "otel",
+  "isim": "Marmaris Öğretmenevi ve Akşam Sanat Okulu",
+  "lat": 36.8464771,
+  "lon": 28.2544498
+ },
+ {
+  "osm_id": "n5795074353",
+  "tip": "otel",
+  "isim": "greenpalm otel",
+  "lat": 36.8454893,
+  "lon": 28.2536989
+ },
+ {
+  "osm_id": "n5797728353",
+  "tip": "okul",
+  "isim": "Sailing Time",
+  "lat": 36.8494433,
+  "lon": 28.2801626
+ },
+ {
+  "osm_id": "n5802898853",
+  "tip": "otel",
+  "isim": "Epic",
+  "lat": 36.8541605,
+  "lon": 28.2531722
+ },
+ {
+  "osm_id": "n5847736385",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8526387,
+  "lon": 28.2528339
+ },
+ {
+  "osm_id": "n5888683285",
+  "tip": "otel",
+  "isim": "Seray Club",
+  "lat": 36.8559323,
+  "lon": 28.2314803
+ },
+ {
+  "osm_id": "n5921868085",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8016289,
+  "lon": 28.2184509
+ },
+ {
+  "osm_id": "n5958035986",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8517009,
+  "lon": 28.2650913
+ },
+ {
+  "osm_id": "n5964310287",
+  "tip": "otel",
+  "isim": "Mar-Bas",
+  "lat": 36.7995653,
+  "lon": 28.2372107
+ },
+ {
+  "osm_id": "n6444679685",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8216131,
+  "lon": 28.3127186
+ },
+ {
+  "osm_id": "n6586799094",
+  "tip": "otel",
+  "isim": "Idaş Club",
+  "lat": 36.8001922,
+  "lon": 28.2314361
+ },
+ {
+  "osm_id": "n6591488705",
+  "tip": "otel",
+  "isim": "Murat Apart",
+  "lat": 36.7980555,
+  "lon": 28.2262712
+ },
+ {
+  "osm_id": "n6591549288",
+  "tip": "otel",
+  "isim": "Union Palace",
+  "lat": 36.7913049,
+  "lon": 28.222892
+ },
+ {
+  "osm_id": "n6591549326",
+  "tip": "otel",
+  "isim": "Oren Hill Apart",
+  "lat": 36.7924068,
+  "lon": 28.2228264
+ },
+ {
+  "osm_id": "n6591549343",
+  "tip": "okul",
+  "isim": "Hacı Ali Akın Anadolu Lisesi",
+  "lat": 36.7933175,
+  "lon": 28.2234738
+ },
+ {
+  "osm_id": "n6591562440",
+  "tip": "otel",
+  "isim": "Baba Şahin Apartments",
+  "lat": 36.7955078,
+  "lon": 28.2273448
+ },
+ {
+  "osm_id": "n6600450110",
+  "tip": "otel",
+  "isim": "Pine Hill Marmaris",
+  "lat": 36.7929448,
+  "lon": 28.2271935
+ },
+ {
+  "osm_id": "n6600454136",
+  "tip": "otel",
+  "isim": "Palm Garden Apart",
+  "lat": 36.7979151,
+  "lon": 28.2321776
+ },
+ {
+  "osm_id": "n6620766797",
+  "tip": "otel",
+  "isim": "Varol Suites",
+  "lat": 36.8009877,
+  "lon": 28.2278157
+ },
+ {
+  "osm_id": "n6622178089",
+  "tip": "otel",
+  "isim": "Arya",
+  "lat": 36.8049548,
+  "lon": 28.2281809
+ },
+ {
+  "osm_id": "n6622178094",
+  "tip": "otel",
+  "isim": "Mavera",
+  "lat": 36.8049448,
+  "lon": 28.2291744
+ },
+ {
+  "osm_id": "n6622178095",
+  "tip": "otel",
+  "isim": "Ecem Apart",
+  "lat": 36.8054114,
+  "lon": 28.2296454
+ },
+ {
+  "osm_id": "n6622178096",
+  "tip": "otel",
+  "isim": "Sunblue Apart",
+  "lat": 36.8052389,
+  "lon": 28.2300113
+ },
+ {
+  "osm_id": "n6622303969",
+  "tip": "otel",
+  "isim": "Mariçya Apart",
+  "lat": 36.8053064,
+  "lon": 28.2291087
+ },
+ {
+  "osm_id": "n6622303970",
+  "tip": "otel",
+  "isim": "Esenköy",
+  "lat": 36.8051411,
+  "lon": 28.2289317
+ },
+ {
+  "osm_id": "n6622303971",
+  "tip": "itfaiye",
+  "isim": "İçmeler İtfaiye Müdürlüğü",
+  "lat": 36.8064435,
+  "lon": 28.2288978
+ },
+ {
+  "osm_id": "n6622303983",
+  "tip": "otel",
+  "isim": "Gondol Apartments",
+  "lat": 36.8041831,
+  "lon": 28.2307764
+ },
+ {
+  "osm_id": "n6622303984",
+  "tip": "otel",
+  "isim": "Mitos Apartments",
+  "lat": 36.8038844,
+  "lon": 28.2302382
+ },
+ {
+  "osm_id": "n6650329185",
+  "tip": "otel",
+  "isim": "Banu hotels lu",
+  "lat": 36.8323033,
+  "lon": 28.243207
+ },
+ {
+  "osm_id": "n6658007334",
+  "tip": "otel",
+  "isim": "47",
+  "lat": 36.8046891,
+  "lon": 28.2297155
+ },
+ {
+  "osm_id": "n6658020044",
+  "tip": "otel",
+  "isim": "Doruk",
+  "lat": 36.80137,
+  "lon": 28.2336046
+ },
+ {
+  "osm_id": "n6658020045",
+  "tip": "otel",
+  "isim": "IQ Marmaris",
+  "lat": 36.8003884,
+  "lon": 28.2337914
+ },
+ {
+  "osm_id": "n6684182540",
+  "tip": "otel",
+  "isim": "Mersoy Bellavista",
+  "lat": 36.7993315,
+  "lon": 28.2337289
+ },
+ {
+  "osm_id": "n6684182544",
+  "tip": "otel",
+  "isim": "Oylum Garden",
+  "lat": 36.7986399,
+  "lon": 28.2328572
+ },
+ {
+  "osm_id": "n6684182561",
+  "tip": "otel",
+  "isim": "Dilhan",
+  "lat": 36.7984218,
+  "lon": 28.2330341
+ },
+ {
+  "osm_id": "n6684228589",
+  "tip": "otel",
+  "isim": "Vinces",
+  "lat": 36.7991009,
+  "lon": 28.2317956
+ },
+ {
+  "osm_id": "n6684228611",
+  "tip": "otel",
+  "isim": "Oylum Park",
+  "lat": 36.7984563,
+  "lon": 28.2310949
+ },
+ {
+  "osm_id": "n6688394246",
+  "tip": "otel",
+  "isim": "Idas",
+  "lat": 36.7996091,
+  "lon": 28.2309461
+ },
+ {
+  "osm_id": "n6688394250",
+  "tip": "otel",
+  "isim": "Cerit",
+  "lat": 36.801119,
+  "lon": 28.229707
+ },
+ {
+  "osm_id": "n6688394256",
+  "tip": "otel",
+  "isim": "Ida",
+  "lat": 36.801381,
+  "lon": 28.2305653
+ },
+ {
+  "osm_id": "n6688413093",
+  "tip": "okul",
+  "isim": "Ilkokulu",
+  "lat": 36.8008835,
+  "lon": 28.2236151
+ },
+ {
+  "osm_id": "n6688443353",
+  "tip": "otel",
+  "isim": "Portofino",
+  "lat": 36.7995949,
+  "lon": 28.235249
+ },
+ {
+  "osm_id": "n6688443354",
+  "tip": "otel",
+  "isim": "Chateau de Ville",
+  "lat": 36.7998567,
+  "lon": 28.2358048
+ },
+ {
+  "osm_id": "n6688491500",
+  "tip": "otel",
+  "isim": "Idas Park",
+  "lat": 36.8027264,
+  "lon": 28.2310308
+ },
+ {
+  "osm_id": "n6715961693",
+  "tip": "otel",
+  "isim": "Can Apart",
+  "lat": 36.7936642,
+  "lon": 28.221081
+ },
+ {
+  "osm_id": "n6715961694",
+  "tip": "otel",
+  "isim": "Mola Apart",
+  "lat": 36.7933326,
+  "lon": 28.2207695
+ },
+ {
+  "osm_id": "n6715990623",
+  "tip": "otel",
+  "isim": "Club Aquarium",
+  "lat": 36.7955041,
+  "lon": 28.2201273
+ },
+ {
+  "osm_id": "n6722875250",
+  "tip": "otel",
+  "isim": "Prince",
+  "lat": 36.8018848,
+  "lon": 28.2327348
+ },
+ {
+  "osm_id": "n6732229738",
+  "tip": "otel",
+  "isim": "Sun Princess Hotel",
+  "lat": 36.8339066,
+  "lon": 28.243039
+ },
+ {
+  "osm_id": "n6746546638",
+  "tip": "otel",
+  "isim": "Grand Aquarium",
+  "lat": 36.7918896,
+  "lon": 28.2179038
+ },
+ {
+  "osm_id": "n6746546640",
+  "tip": "otel",
+  "isim": "Petunya Konak Boutique",
+  "lat": 36.7929478,
+  "lon": 28.2181944
+ },
+ {
+  "osm_id": "n6749258243",
+  "tip": "otel",
+  "isim": "Mandalin",
+  "lat": 36.8019317,
+  "lon": 28.2319806
+ },
+ {
+  "osm_id": "n6753390226",
+  "tip": "otel",
+  "isim": "Kontes Beach",
+  "lat": 36.8025717,
+  "lon": 28.233739
+ },
+ {
+  "osm_id": "n6753390235",
+  "tip": "otel",
+  "isim": "Efendi",
+  "lat": 36.8024276,
+  "lon": 28.2334787
+ },
+ {
+  "osm_id": "n6753390237",
+  "tip": "otel",
+  "isim": "L'Etoile Beach",
+  "lat": 36.8028038,
+  "lon": 28.2325238
+ },
+ {
+  "osm_id": "n6753390238",
+  "tip": "otel",
+  "isim": "Elite World Marmaris",
+  "lat": 36.8009579,
+  "lon": 28.2337767
+ },
+ {
+  "osm_id": "n6753450267",
+  "tip": "otel",
+  "isim": "Greenmar Apart",
+  "lat": 36.8026749,
+  "lon": 28.2302157
+ },
+ {
+  "osm_id": "n6759649387",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8393068,
+  "lon": 28.2479695
+ },
+ {
+  "osm_id": "n6767547085",
+  "tip": "otel",
+  "isim": "La Beirut Beach Hotel",
+  "lat": 36.8484133,
+  "lon": 28.2616242
+ },
+ {
+  "osm_id": "n6767547285",
+  "tip": "otel",
+  "isim": "Mehtap Beach Hotel",
+  "lat": 36.8482456,
+  "lon": 28.26138
+ },
+ {
+  "osm_id": "n6821965786",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.802577,
+  "lon": 28.2322435
+ },
+ {
+  "osm_id": "n6847658928",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8522968,
+  "lon": 28.2561067
+ },
+ {
+  "osm_id": "n6873133605",
+  "tip": "otel",
+  "isim": "Aqua",
+  "lat": 36.8031384,
+  "lon": 28.2318673
+ },
+ {
+  "osm_id": "n6937843637",
+  "tip": "otel",
+  "isim": "Poseidon Hotel",
+  "lat": 36.8410287,
+  "lon": 28.2529085
+ },
+ {
+  "osm_id": "n6939994111",
+  "tip": "otel",
+  "isim": "Gold Kaya Butik",
+  "lat": 36.8420584,
+  "lon": 28.2524876
+ },
+ {
+  "osm_id": "n6956536702",
+  "tip": "otel",
+  "isim": "Yuvam Beach Hotel",
+  "lat": 36.8413252,
+  "lon": 28.2533606
+ },
+ {
+  "osm_id": "n6956536703",
+  "tip": "otel",
+  "isim": "Söl Beach Hotel",
+  "lat": 36.841181,
+  "lon": 28.2532638
+ },
+ {
+  "osm_id": "n7728217285",
+  "tip": "okul",
+  "isim": "Sailing Time",
+  "lat": 36.8520122,
+  "lon": 28.2807481
+ },
+ {
+  "osm_id": "n7944234685",
+  "tip": "otel",
+  "isim": "Hallici",
+  "lat": 36.8555211,
+  "lon": 28.2644658
+ },
+ {
+  "osm_id": "n7984042985",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8511702,
+  "lon": 28.2596623
+ },
+ {
+  "osm_id": "n8001113488",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8440673,
+  "lon": 28.2550713
+ },
+ {
+  "osm_id": "n8016606149",
+  "tip": "otel",
+  "isim": "Yasmin Butik Otel",
+  "lat": 36.8530268,
+  "lon": 28.2717285
+ },
+ {
+  "osm_id": "n8893060617",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8440348,
+  "lon": 28.255923
+ },
+ {
+  "osm_id": "n8899293050",
+  "tip": "otel",
+  "isim": "Myra Hotel",
+  "lat": 36.8459585,
+  "lon": 28.2542715
+ },
+ {
+  "osm_id": "n9022436817",
+  "tip": "otel",
+  "isim": "Emre Beach Hotel",
+  "lat": 36.8358606,
+  "lon": 28.2476204
+ },
+ {
+  "osm_id": "n9057703117",
+  "tip": "otel",
+  "isim": "Printers Club",
+  "lat": 36.8388604,
+  "lon": 28.2443562
+ },
+ {
+  "osm_id": "n9079562516",
+  "tip": "otel",
+  "isim": "rosy apart hotel",
+  "lat": 36.8539823,
+  "lon": 28.2640196
+ },
+ {
+  "osm_id": "n9083753915",
+  "tip": "otel",
+  "isim": "rosy hotel",
+  "lat": 36.8571468,
+  "lon": 28.2612986
+ },
+ {
+  "osm_id": "n9159322118",
+  "tip": "otel",
+  "isim": "Maris Beach Hotel",
+  "lat": 36.8424586,
+  "lon": 28.2543672
+ },
+ {
+  "osm_id": "n9685243177",
+  "tip": "otel",
+  "isim": "Speedy Apart Otel",
+  "lat": 36.7936114,
+  "lon": 28.2211033
+ },
+ {
+  "osm_id": "n9685243179",
+  "tip": "otel",
+  "isim": "My Dream Hotel",
+  "lat": 36.833847,
+  "lon": 28.2446964
+ },
+ {
+  "osm_id": "n9719229317",
+  "tip": "kamp",
+  "isim": "Tolga’nın Durağı",
+  "lat": 36.8407859,
+  "lon": 28.2913741
+ },
+ {
+  "osm_id": "n9719229417",
+  "tip": "kamp",
+  "isim": "Tolga’s",
+  "lat": 36.8407362,
+  "lon": 28.2914845
+ },
+ {
+  "osm_id": "n9724998203",
+  "tip": "otel",
+  "isim": "Flora apart 1",
+  "lat": 36.8406342,
+  "lon": 28.2461353
+ },
+ {
+  "osm_id": "n9958539817",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.832761,
+  "lon": 28.2419655
+ },
+ {
+  "osm_id": "n10135155714",
+  "tip": "otel",
+  "isim": "Orka Lotus Beach 5",
+  "lat": 36.812665,
+  "lon": 28.2400872
+ },
+ {
+  "osm_id": "n10135155717",
+  "tip": "otel",
+  "isim": "Grand Yazıcı Club Marmaris Palace",
+  "lat": 36.8184539,
+  "lon": 28.2429398
+ },
+ {
+  "osm_id": "n10135155721",
+  "tip": "otel",
+  "isim": "Casa Mare",
+  "lat": 36.8279314,
+  "lon": 28.2430055
+ },
+ {
+  "osm_id": "n10135155722",
+  "tip": "otel",
+  "isim": "Class Beach",
+  "lat": 36.8281106,
+  "lon": 28.24278
+ },
+ {
+  "osm_id": "n10135155724",
+  "tip": "otel",
+  "isim": "Heaven Beach",
+  "lat": 36.8285174,
+  "lon": 28.2430769
+ },
+ {
+  "osm_id": "n10135155725",
+  "tip": "otel",
+  "isim": "Mares Otel",
+  "lat": 36.8284446,
+  "lon": 28.2422016
+ },
+ {
+  "osm_id": "n10135155746",
+  "tip": "otel",
+  "isim": "Cettia Beach",
+  "lat": 36.8312012,
+  "lon": 28.2435987
+ },
+ {
+  "osm_id": "n10135155776",
+  "tip": "otel",
+  "isim": "Pineta Park Deluxe",
+  "lat": 36.8378637,
+  "lon": 28.2424788
+ },
+ {
+  "osm_id": "n10135155801",
+  "tip": "otel",
+  "isim": "Blue Bay Platinum",
+  "lat": 36.8423592,
+  "lon": 28.2513588
+ },
+ {
+  "osm_id": "n10135155802",
+  "tip": "otel",
+  "isim": "Lalila Blue Suites",
+  "lat": 36.842676,
+  "lon": 28.2518362
+ },
+ {
+  "osm_id": "n10135155804",
+  "tip": "otel",
+  "isim": "Sunbay Park",
+  "lat": 36.8414157,
+  "lon": 28.2508816
+ },
+ {
+  "osm_id": "n10135155817",
+  "tip": "otel",
+  "isim": "Forum Residence",
+  "lat": 36.8407993,
+  "lon": 28.2489941
+ },
+ {
+  "osm_id": "n10135354882",
+  "tip": "otel",
+  "isim": "Pasabey",
+  "lat": 36.8583688,
+  "lon": 28.268389
+ },
+ {
+  "osm_id": "n10135354894",
+  "tip": "otel",
+  "isim": "Liman Apart",
+  "lat": 36.8563311,
+  "lon": 28.269021
+ },
+ {
+  "osm_id": "n10162941015",
+  "tip": "otel",
+  "isim": "Dark Station",
+  "lat": 36.8031186,
+  "lon": 28.2305091
+ },
+ {
+  "osm_id": "n10174668462",
+  "tip": "otel",
+  "isim": "Beyaz Saray",
+  "lat": 36.8512049,
+  "lon": 28.2648163
+ },
+ {
+  "osm_id": "n10239776019",
+  "tip": "otel",
+  "isim": "Akdeniz apart hotel",
+  "lat": 36.8578185,
+  "lon": 28.2681336
+ },
+ {
+  "osm_id": "n10776592513",
+  "tip": "kamp",
+  "isim": "isimsiz",
+  "lat": 36.7968497,
+  "lon": 28.237966
+ },
+ {
+  "osm_id": "n10776592514",
+  "tip": "kamp",
+  "isim": "isimsiz",
+  "lat": 36.7958698,
+  "lon": 28.2336289
+ },
+ {
+  "osm_id": "n10901581009",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8396952,
+  "lon": 28.248706
+ },
+ {
+  "osm_id": "n10961860606",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8062631,
+  "lon": 28.231357
+ },
+ {
+  "osm_id": "n10961871905",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8068005,
+  "lon": 28.2313947
+ },
+ {
+  "osm_id": "n11005626025",
+  "tip": "otel",
+  "isim": "Deluxe mirage world hotel",
+  "lat": 36.7996856,
+  "lon": 28.2340358
+ },
+ {
+  "osm_id": "n11005627428",
+  "tip": "otel",
+  "isim": "Serat deluxe hotel",
+  "lat": 36.8392696,
+  "lon": 28.2477372
+ },
+ {
+  "osm_id": "n11007742466",
+  "tip": "otel",
+  "isim": "Blue Yacht Marinna Apart Hotel",
+  "lat": 36.8560487,
+  "lon": 28.2749843
+ },
+ {
+  "osm_id": "n11141459905",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8447795,
+  "lon": 28.2549162
+ },
+ {
+  "osm_id": "n11228707756",
+  "tip": "otel",
+  "isim": "Begonville Hotel Marmaris",
+  "lat": 36.848201,
+  "lon": 28.2570287
+ },
+ {
+  "osm_id": "n11228707948",
+  "tip": "otel",
+  "isim": "Star",
+  "lat": 36.8542609,
+  "lon": 28.2638008
+ },
+ {
+  "osm_id": "n11754856970",
+  "tip": "otel",
+  "isim": "The Mu Hotel",
+  "lat": 36.855374,
+  "lon": 28.2544373
+ },
+ {
+  "osm_id": "n11884653247",
+  "tip": "otel",
+  "isim": "Park Mar Apart",
+  "lat": 36.8525068,
+  "lon": 28.260694
+ },
+ {
+  "osm_id": "n11955604992",
+  "tip": "toplanma_alani",
+  "isim": "isimsiz",
+  "lat": 36.8583569,
+  "lon": 28.2572722
+ },
+ {
+  "osm_id": "n12228287101",
+  "tip": "otel",
+  "isim": "The Park Marmaris",
+  "lat": 36.8517256,
+  "lon": 28.2412821
+ },
+ {
+  "osm_id": "n12342557180",
+  "tip": "otel",
+  "isim": "JdW Design Hotel",
+  "lat": 36.8445434,
+  "lon": 28.2551421
+ },
+ {
+  "osm_id": "n12349466130",
+  "tip": "itfaiye",
+  "isim": "Armutalan İtfaiye",
+  "lat": 36.8615912,
+  "lon": 28.2450532
+ },
+ {
+  "osm_id": "n13089116301",
+  "tip": "otel",
+  "isim": "Hawaii by Yunus",
+  "lat": 36.8476439,
+  "lon": 28.2595234
+ },
+ {
+  "osm_id": "n13131572101",
+  "tip": "otel",
+  "isim": "Aegan Park",
+  "lat": 36.8480637,
+  "lon": 28.2597473
+ },
+ {
+  "osm_id": "n13134652801",
+  "tip": "otel",
+  "isim": "Oscar Hotel",
+  "lat": 36.8480083,
+  "lon": 28.2595565
+ },
+ {
+  "osm_id": "n13955224901",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8537303,
+  "lon": 28.252781
+ },
+ {
+  "osm_id": "n13955225401",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8535288,
+  "lon": 28.2526364
+ },
+ {
+  "osm_id": "n13960039202",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8568979,
+  "lon": 28.2566575
+ },
+ {
+  "osm_id": "n14170878633",
+  "tip": "okul",
+  "isim": "Marmaris Sabancı Anadolu Lisesi",
+  "lat": 36.8535306,
+  "lon": 28.2702621
+ },
+ {
+  "osm_id": "n14287471549",
+  "tip": "kamp",
+  "isim": "isimsiz",
+  "lat": 36.7940347,
+  "lon": 28.2429062
+ },
+ {
+  "osm_id": "n14287471550",
+  "tip": "kamp",
+  "isim": "isimsiz",
+  "lat": 36.7968224,
+  "lon": 28.2394264
+ },
+ {
+  "osm_id": "n14334844602",
+  "tip": "kamp",
+  "isim": "isimsiz",
+  "lat": 36.8614785,
+  "lon": 28.2327018
+ },
+ {
+  "osm_id": "w117631420",
+  "tip": "otel",
+  "isim": "Pasa Beach Hotel",
+  "lat": 36.8349812,
+  "lon": 28.2455764
+ },
+ {
+  "osm_id": "w117631440",
+  "tip": "otel",
+  "isim": "Tropikal Otel",
+  "lat": 36.8316788,
+  "lon": 28.2436596
+ },
+ {
+  "osm_id": "w117631442",
+  "tip": "otel",
+  "isim": "Flamingo Hotel",
+  "lat": 36.8324327,
+  "lon": 28.2439648
+ },
+ {
+  "osm_id": "w128620965",
+  "tip": "otel",
+  "isim": "Jasela Apart Hotel",
+  "lat": 36.8489013,
+  "lon": 28.255242
+ },
+ {
+  "osm_id": "w128620968",
+  "tip": "otel",
+  "isim": "Maxwell",
+  "lat": 36.8480539,
+  "lon": 28.254821
+ },
+ {
+  "osm_id": "w128620973",
+  "tip": "otel",
+  "isim": "Laberna Hotel",
+  "lat": 36.8490106,
+  "lon": 28.2547054
+ },
+ {
+  "osm_id": "w128621046",
+  "tip": "otel",
+  "isim": "Seven Hotel",
+  "lat": 36.8492688,
+  "lon": 28.2549699
+ },
+ {
+  "osm_id": "w128621641",
+  "tip": "otel",
+  "isim": "Cihan Turk",
+  "lat": 36.8468472,
+  "lon": 28.2577967
+ },
+ {
+  "osm_id": "w161221806",
+  "tip": "otel",
+  "isim": "Adler Hotel",
+  "lat": 36.8321141,
+  "lon": 28.2426641
+ },
+ {
+  "osm_id": "w239305011",
+  "tip": "otel",
+  "isim": "Almena Hotel",
+  "lat": 36.8464621,
+  "lon": 28.2570463
+ },
+ {
+  "osm_id": "w239305013",
+  "tip": "otel",
+  "isim": "Premiere Nergis Beach",
+  "lat": 36.8459921,
+  "lon": 28.2576184
+ },
+ {
+  "osm_id": "w239305018",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8462774,
+  "lon": 28.2578599
+ },
+ {
+  "osm_id": "w305148145",
+  "tip": "otel",
+  "isim": "Golden Rock Beach",
+  "lat": 36.8331037,
+  "lon": 28.2443184
+ },
+ {
+  "osm_id": "w305886155",
+  "tip": "otel",
+  "isim": "Sun Flower",
+  "lat": 36.8468637,
+  "lon": 28.2588178
+ },
+ {
+  "osm_id": "w335017152",
+  "tip": "otel",
+  "isim": "Prime Beach Hotel",
+  "lat": 36.8339851,
+  "lon": 28.2456182
+ },
+ {
+  "osm_id": "w352551392",
+  "tip": "otel",
+  "isim": "Ada Julian Marmaris Hotel",
+  "lat": 36.8444397,
+  "lon": 28.2544601
+ },
+ {
+  "osm_id": "w356086758",
+  "tip": "otel",
+  "isim": "Julian Club Hotel 4*",
+  "lat": 36.8550947,
+  "lon": 28.2505271
+ },
+ {
+  "osm_id": "w369233478",
+  "tip": "hastane",
+  "isim": "Özel Ahu Hetman Hastanesi",
+  "lat": 36.8480579,
+  "lon": 28.2555799
+ },
+ {
+  "osm_id": "w369233479",
+  "tip": "otel",
+  "isim": "Mehtap Family Hotel",
+  "lat": 36.8481214,
+  "lon": 28.2564706
+ },
+ {
+  "osm_id": "w369233761",
+  "tip": "okul",
+  "isim": "Kenan Evren Ortaokulu",
+  "lat": 36.8465966,
+  "lon": 28.2549051
+ },
+ {
+  "osm_id": "w369234532",
+  "tip": "hastane",
+  "isim": "Özel Marmaris Hastanesi",
+  "lat": 36.85136,
+  "lon": 28.2570559
+ },
+ {
+  "osm_id": "w369236363",
+  "tip": "okul",
+  "isim": "isimsiz",
+  "lat": 36.8524608,
+  "lon": 28.2572486
+ },
+ {
+  "osm_id": "w369237266",
+  "tip": "okul",
+  "isim": "Halıcı Ahmet Urkay Anadolu Lisesi",
+  "lat": 36.8556254,
+  "lon": 28.2645791
+ },
+ {
+  "osm_id": "w369240846",
+  "tip": "hastane",
+  "isim": "Marmaris Devlet Hastanesi",
+  "lat": 36.859285,
+  "lon": 28.257985
+ },
+ {
+  "osm_id": "w406830287",
+  "tip": "okul",
+  "isim": "isimsiz",
+  "lat": 36.8641684,
+  "lon": 28.2476498
+ },
+ {
+  "osm_id": "w430987092",
+  "tip": "otel",
+  "isim": "Green Nature Resort & Spa Otel",
+  "lat": 36.8378445,
+  "lon": 28.240915
+ },
+ {
+  "osm_id": "w430987111",
+  "tip": "otel",
+  "isim": "Grand Pasa Hotel",
+  "lat": 36.8369207,
+  "lon": 28.2421419
+ },
+ {
+  "osm_id": "w430995313",
+  "tip": "otel",
+  "isim": "Emre Otel",
+  "lat": 36.8363889,
+  "lon": 28.2458105
+ },
+ {
+  "osm_id": "w431005242",
+  "tip": "otel",
+  "isim": "Amos Otel",
+  "lat": 36.8321017,
+  "lon": 28.2437017
+ },
+ {
+  "osm_id": "w480077299",
+  "tip": "saglik_ocagi",
+  "isim": "Beldibi Aile Sağlığı Merkezi",
+  "lat": 36.8732793,
+  "lon": 28.2667225
+ },
+ {
+  "osm_id": "w511759978",
+  "tip": "saglik_ocagi",
+  "isim": "Mustafa Yaylalı SO",
+  "lat": 36.8557101,
+  "lon": 28.2701263
+ },
+ {
+  "osm_id": "w511778523",
+  "tip": "okul",
+  "isim": "Nurettin Gençalioğlu Anadolu Lisesi",
+  "lat": 36.8851668,
+  "lon": 28.2675663
+ },
+ {
+  "osm_id": "w512124109",
+  "tip": "okul",
+  "isim": "Özel İzmir Türk Koleji",
+  "lat": 36.8857491,
+  "lon": 28.258775
+ },
+ {
+  "osm_id": "w512124113",
+  "tip": "okul",
+  "isim": "Sıtkı Zaralı İlköğretim Okulu",
+  "lat": 36.8838125,
+  "lon": 28.266109
+ },
+ {
+  "osm_id": "w512124114",
+  "tip": "hastane",
+  "isim": "Marmaris Yücelen Hastanesi",
+  "lat": 36.8818596,
+  "lon": 28.2650624
+ },
+ {
+  "osm_id": "w578325610",
+  "tip": "otel",
+  "isim": "Angora",
+  "lat": 36.8291435,
+  "lon": 28.2389153
+ },
+ {
+  "osm_id": "w697615843",
+  "tip": "otel",
+  "isim": "Vela Hotel",
+  "lat": 36.8007041,
+  "lon": 28.230136
+ },
+ {
+  "osm_id": "w700863781",
+  "tip": "otel",
+  "isim": "Juniper",
+  "lat": 36.8008567,
+  "lon": 28.2294016
+ },
+ {
+  "osm_id": "w701571143",
+  "tip": "okul",
+  "isim": "Necmiye Gençalioğlu Anaokulu",
+  "lat": 36.8013276,
+  "lon": 28.2250569
+ },
+ {
+  "osm_id": "w703191266",
+  "tip": "otel",
+  "isim": "Siesta",
+  "lat": 36.8005613,
+  "lon": 28.2297173
+ },
+ {
+  "osm_id": "w711850724",
+  "tip": "otel",
+  "isim": "Casa De Maris Spa & Resort Hotel",
+  "lat": 36.8296236,
+  "lon": 28.2420567
+ },
+ {
+  "osm_id": "w741048707",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8410263,
+  "lon": 28.2529703
+ },
+ {
+  "osm_id": "w846260040",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8411992,
+  "lon": 28.2532128
+ },
+ {
+  "osm_id": "w846260041",
+  "tip": "otel",
+  "isim": "isimsiz",
+  "lat": 36.8413756,
+  "lon": 28.2532141
+ },
+ {
+  "osm_id": "w846260042",
+  "tip": "otel",
+  "isim": "Sun Bay",
+  "lat": 36.8415691,
+  "lon": 28.2512081
+ },
+ {
+  "osm_id": "w1183413295",
+  "tip": "otel",
+  "isim": "Anerissa Otel",
+  "lat": 36.8367913,
+  "lon": 28.2959276
+ },
+ {
+  "osm_id": "w1184061807",
+  "tip": "otel",
+  "isim": "Grand Cettia Hotel",
+  "lat": 36.8489079,
+  "lon": 28.2461034
+ },
+ {
+  "osm_id": "w1184065547",
+  "tip": "otel",
+  "isim": "Club Cettia Resort",
+  "lat": 36.8492891,
+  "lon": 28.2458589
+ },
+ {
+  "osm_id": "w1185145023",
+  "tip": "okul",
+  "isim": "Armutalanı Evrenpaşa İlkokulu",
+  "lat": 36.8570219,
+  "lon": 28.2384322
+ },
+ {
+  "osm_id": "w1186089080",
+  "tip": "otel",
+  "isim": "Club Likya",
+  "lat": 36.8500107,
+  "lon": 28.2482549
+ },
+ {
+  "osm_id": "w1212612608",
+  "tip": "otel",
+  "isim": "Dost Hotel",
+  "lat": 36.8524704,
+  "lon": 28.2629076
+ },
+ {
+  "osm_id": "w1280978626",
+  "tip": "okul",
+  "isim": "isimsiz",
+  "lat": 36.8566555,
+  "lon": 28.2735778
+ },
+ {
+  "osm_id": "w1281841977",
+  "tip": "otel",
+  "isim": "Sonnen Hotel",
+  "lat": 36.8465604,
+  "lon": 28.2579781
+ },
+ {
+  "osm_id": "w1379875432",
+  "tip": "hastane",
+  "isim": "Marmaris Devlet Hastanesi",
+  "lat": 36.8703644,
+  "lon": 28.2679041
+ },
+ {
+  "osm_id": "r2776333",
+  "tip": "otel",
+  "isim": "Club Adakoy",
+  "lat": 36.8154983,
+  "lon": 28.2882533
+ }
+]

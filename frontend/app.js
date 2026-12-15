@@ -189,7 +189,9 @@ fetch(BACKEND_URL)
   })
   .then(veri => {
     console.log(" Gerçek backend verisi kullanılıyor:", BACKEND_URL);
-    bolgeleriHaritayaYukle(veri);
+    // /bolgeler {toplam_nokta, veri: [...]} döndürüyor; dizi beklenen yere doğrudan nesne gidince
+    // .map hatası sessizce mock veriye düşürüyordu.
+    bolgeleriHaritayaYukle(Array.isArray(veri) ? veri : (veri.veri || []));
   })
   .catch(err => {
     console.warn(" Backend'e ulaşılamadı, mock veri kullanılıyor:", err.message);

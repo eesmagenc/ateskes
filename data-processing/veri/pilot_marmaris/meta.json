@@ -1,0 +1,31 @@
+{
+ "ad": "marmaris",
+ "aciklama": "Muğla / Marmaris merkez ve çevresi",
+ "bbox": [
+  36.79,
+  28.17,
+  36.9,
+  28.32
+ ],
+ "indirme_zamani": "2026-12-14T11:55:08+00:00",
+ "kaynaklar": {
+  "dem": "AWS Terrain Tiles (terrarium, SRTM tabanlı)",
+  "yollar": "OpenStreetMap / Overpass API",
+  "noktalar": "OpenStreetMap / Overpass API",
+  "arazi": "ESA WorldCover 2021 v200 (10 m, ~30 m'ye örneklendi)"
+ },
+ "dugum": 21888,
+ "kenar": 45187,
+ "nokta_sayim": {
+  "otel": 195,
+  "koy": 1,
+  "saglik_ocagi": 6,
+  "huzurevi": 1,
+  "okul": 15,
+  "itfaiye": 2,
+  "kamp": 7,
+  "toplanma_alani": 1,
+  "hastane": 5
+ },
+ "sure_sn": 2.3
+}

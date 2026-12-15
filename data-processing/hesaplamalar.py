@@ -10,40 +10,106 @@ import math
 # Hafta 1 — Eğim ve 4 faktörlü risk skoru
 # ---------------------------------------------------------------------------
 
-def egim_hesapla(yukseklikler, nokta_araligi_metre=100):
+# Backend'deki yukseklik_cek() komşu noktaları hem enlemde hem boylamda
+# 0.0009° ofsetle alıyor. 0.0009° enlem ≈ 100 m, ama 0.0009° BOYLAM
+# ≈ 100 m × cos(enlem) — Muğla'da (~37°) ≈ 80 m. Eski formül bunu
+# hesaba katmıyordu.
+_VARSAYILAN_ENLEM = 37.0
+
+
+def _gradyan(yukseklikler, nokta_araligi_metre, lat):
+    """Merkezi fark: dz/dx = (doğu - batı) / 2dx, dz/dy = (kuzey - güney) / 2dy."""
+    dy = nokta_araligi_metre
+    dx = nokta_araligi_metre * math.cos(math.radians(lat if lat is not None else _VARSAYILAN_ENLEM))
+    dz_dogu = (yukseklikler["dogu"] - yukseklikler["bati"]) / (2 * dx)
+    dz_kuzey = (yukseklikler["kuzey"] - yukseklikler["guney"]) / (2 * dy)
+    return dz_dogu, dz_kuzey
+
+
+def egim_hesapla(yukseklikler, nokta_araligi_metre=100, lat=None):
     """yukseklikler: {"merkez":.., "kuzey":.., "guney":.., "dogu":.., "bati":..}
-    Döner: eğim (derece)."""
-    merkez = yukseklikler["merkez"]
-    farklar = [abs(merkez - yukseklikler[y]) for y in ["kuzey", "guney", "dogu", "bati"]]
-    max_fark = max(farklar)
-    egim_radyan = math.atan(max_fark / nokta_araligi_metre)
-    return round(math.degrees(egim_radyan), 1)
+    lat: noktanın enlemi (boylam yönündeki gerçek mesafe için). Verilmezse 37°.
+    Döner: eğim (derece).
+
+    v2 (Ay 4): Eski "max |merkez - komşu| / mesafe" yöntemi standart değildi ve
+    tek bir gürültülü komşuya aşırı duyarlıydı. Artık CBS yazılımlarının
+    (QGIS/ArcGIS) kullandığı merkezi fark yöntemi kullanılıyor.
+    """
+    dz_dogu, dz_kuzey = _gradyan(yukseklikler, nokta_araligi_metre, lat)
+    return round(math.degrees(math.atan(math.hypot(dz_dogu, dz_kuzey))), 1)
 
 
-def egim_yonu_belirle(yukseklikler):
-    """4 komşu noktadan en yüksek olanın yönünü döndürür ("yokuş yukarı" yön)."""
-    komsular = {y: yukseklikler[y] for y in ["kuzey", "guney", "dogu", "bati"]}
-    return max(komsular, key=komsular.get)
+def egim_yonu_derece(yukseklikler, nokta_araligi_metre=100, lat=None):
+    """Yokuş YUKARI yönün pusula açısı (0=kuzey, 90=doğu, 180=güney, 270=batı).
+    Arazi düzse (eğim < 0.5°) None döner."""
+    dz_dogu, dz_kuzey = _gradyan(yukseklikler, nokta_araligi_metre, lat)
+    if math.degrees(math.atan(math.hypot(dz_dogu, dz_kuzey))) < 0.5:
+        return None
+    return round(math.degrees(math.atan2(dz_dogu, dz_kuzey)) % 360, 1)
+
+
+_SEKIZ_YON = ["kuzey", "kuzeydogu", "dogu", "guneydogu", "guney", "guneybati", "bati", "kuzeybati"]
+
+
+def aciyi_yone_cevir(derece):
+    """Pusula açısını 8 yönden birine çevirir (ör. 100° → "dogu")."""
+    return _SEKIZ_YON[int(((derece % 360) + 22.5) // 45) % 8]
+
+
+def egim_yonu_belirle(yukseklikler, nokta_araligi_metre=100, lat=None):
+    """Yokuş yukarı yönü 8 yönlü metin olarak döndürür (DB'deki egim_yonu alanı).
+    v2: Eski sürüm sadece "en yüksek komşu"yu seçiyordu (4 yön); artık gerçek
+    gradyan yönü 8 yöne yuvarlanıyor. Düz arazide "duz" döner."""
+    derece = egim_yonu_derece(yukseklikler, nokta_araligi_metre, lat)
+    return "duz" if derece is None else aciyi_yone_cevir(derece)
+
+
+def _normalize(x, alt, ust):
+    return min(max((x - alt) / (ust - alt), 0.0), 1.0)
+
+
+# Normalizasyon aralıkları (Muğla yaz koşulları + literatür eşikleri).
+# Hepsi tek yerde — kalibrasyon yapılırken sadece burası değişir.
+RISK_ARALIKLARI = {
+    "sicaklik": (10.0, 40.0),    # °C — 10 altı yangın açısından önemsiz, 40 üstü maksimum
+    "nem": (15.0, 80.0),         # % — %15 altı aşırı kuru, %80 üstü pratikte yanmaz
+    "ruzgar_hizi": (0.0, 50.0),  # km/s — Open-Meteo varsayılan birimi km/s
+    "egim_derece": (0.0, 35.0),  # derece
+}
+RISK_AGIRLIKLARI = {"sicaklik": 0.28, "kuruluk": 0.28, "ruzgar": 0.24, "egim": 0.20}
 
 
 def risk_skoru(sicaklik, ruzgar_hizi, nem, egim_derece):
-    """4 faktörlü risk skoru (0-1 arası normalize). Ağırlıklar bu ay için
-    kural tabanlı/kabaca dengelenmiş; 2. ayda gerçek veriyle kalibre edilecek."""
-    risk = (
-        sicaklik * 0.25
-        + ruzgar_hizi * 0.25
-        - nem * 0.15
-        + egim_derece * 0.35
-    )
-    return min(max(risk / 100, 0), 1)
+    """4 faktörlü risk skoru (0-1).
+
+    v2 (Ay 4): Eski formül ham değerleri (°C, km/s, %, derece) doğrudan
+    topluyordu; sonuç pratikte hiç 0.35'i geçemiyordu (ör. 40°C, 50 km/s,
+    %10 nem, 30° eğim → 0.31), yani haritada hiç "kritik" çıkmıyordu.
+    Artık her faktör önce kendi fiziksel aralığında 0-1'e normalize ediliyor,
+    sonra ağırlıklandırılıyor. Ağırlıkların toplamı 1 → skor doğal olarak 0-1.
+
+    Örnek: 35°C, 20 km/s, %30 nem, 18.5° → 0.66 (yüksek)
+           40°C, 50 km/s, %10 nem, 30°   → 0.97 (kritik)
+           12°C,  5 km/s, %80 nem,  5°   → 0.08 (düşük)
+    """
+    s = _normalize(sicaklik, *RISK_ARALIKLARI["sicaklik"])
+    k = 1.0 - _normalize(nem, *RISK_ARALIKLARI["nem"])
+    r = _normalize(ruzgar_hizi, *RISK_ARALIKLARI["ruzgar_hizi"])
+    e = _normalize(egim_derece, *RISK_ARALIKLARI["egim_derece"])
+    a = RISK_AGIRLIKLARI
+    return round(a["sicaklik"] * s + a["kuruluk"] * k + a["ruzgar"] * r + a["egim"] * e, 3)
 
 
 # Kritik alan tipine göre öncelik ağırlığı
 ONCELIK_AGIRLIKLARI = {
-    "hastane": 1.0,
+    "hastane": 1.0,      # yatağa bağlı hasta, kendi başına tahliye edilemez
+    "huzurevi": 0.95,    # hareket kısıtlı yaşlılar
     "okul": 0.9,
-    "huzurevi": 0.9,
+    "saglik_ocagi": 0.85,
+    "kamp": 0.85,        # Ay 4: orman içinde, çadır/karavan, yangına en açık nokta
+    "otel": 0.8,         # Ay 4: yoğun nüfus, bölgeyi bilmeyen turist (2021 Marmaris'te oteller tahliye edildi)
     "koy": 0.7,
+    "mahalle": 0.7,
     "tarim_alani": 0.5,
 }
 
@@ -82,33 +148,79 @@ def tahliye_skoru(risk, oncelik):
     return round(risk * oncelik, 3)
 
 
-YON_ACISI = {"kuzey": 0, "dogu": 90, "guney": 180, "bati": 270}
+YON_ACISI = {y: i * 45 for i, y in enumerate(_SEKIZ_YON)}
+
+
+def aci_farki(a, b):
+    """İki pusula açısı arasındaki en küçük fark (0-180)."""
+    return abs((a - b + 180) % 360 - 180)
 
 
 def ruzgar_egime_uyumlu_mu(ruzgar_yonu_derece, yokus_yukari_yon, tolerans_derece=45):
     """ruzgar_yonu_derece: meteorolojik kural — rüzgarın ESTİĞİ (geldiği) yön (0=kuzeyden).
     Yangın rüzgarın GİTTİĞİ yöne yayılır, bu yüzden 180 derece çeviriyoruz.
+    yokus_yukari_yon: "kuzey".."kuzeybati" metni, "duz" ya da derece (sayı).
     Sonuç: rüzgarın gittiği yön ile yokuş yukarı yön örtüşüyor mu (bool)."""
+    if yokus_yukari_yon is None or yokus_yukari_yon == "duz":
+        return False
+    hedef_aci = YON_ACISI[yokus_yukari_yon] if isinstance(yokus_yukari_yon, str) else yokus_yukari_yon
     ruzgarin_gittigi_yon = (ruzgar_yonu_derece + 180) % 360
-    hedef_aci = YON_ACISI[yokus_yukari_yon]
-    fark = abs((ruzgarin_gittigi_yon - hedef_aci + 180) % 360 - 180)
-    return fark <= tolerans_derece
+    return aci_farki(ruzgarin_gittigi_yon, hedef_aci) <= tolerans_derece
+
+
+# --- Yayılım çarpanları (literatürdeki pratik kurallar) ---
+# Rüzgar: Kanada Orman Yangını Hava İndeksi (FWI) sistemindeki ISI'nin rüzgar
+#         fonksiyonu f(W) = exp(0.05039 · W[km/s])  (Van Wagner 1987).
+#         20 km/s → ×2.7, 35 km/s → ×5.8
+# Eğim:   "yokuş yukarı her ~10° eğimde yayılma hızı yaklaşık iki katına çıkar"
+#         (McArthur) → exp(0.0693 · θ). Kural ~20°'ye kadar geçerli; üstü sabitlenir.
+# Toplam: rüzgar × eğim çarpanı en fazla YAYILMA_CARPANI_TAVANI (ekstrem durumda
+#         iki etkinin çarpımı fiziksel olmayan hızlar üretmesin diye).
+RUZGAR_KATSAYI = 0.05039
+EGIM_KATSAYI = 0.0693
+EGIM_ETKI_TAVANI_DERECE = 20.0
+YAYILMA_CARPANI_TAVANI = 10.0
+
+
+def ruzgar_carpani(ruzgar_hizi):
+    return math.exp(RUZGAR_KATSAYI * max(ruzgar_hizi, 0))
+
+
+def egim_carpani(egim_derece):
+    return math.exp(EGIM_KATSAYI * min(max(egim_derece, 0), EGIM_ETKI_TAVANI_DERECE))
+
+
+def yayilma_carpani(ruzgar_hizi, egim_derece, ruzgar_yonu_egime_uyumlu):
+    """Durgun hava + düz araziye göre baş (head) yayılma hızının kaç katı olduğu.
+    Rüzgar yokuş yukarı esiyorsa iki etki tam çarpılır; esmiyorsa yangın yine de
+    yokuş yukarı tırmanır ama baş yönü rüzgar yönündedir → eğim etkisi kısmi (karekök)."""
+    e = egim_carpani(egim_derece)
+    if not ruzgar_yonu_egime_uyumlu:
+        e = math.sqrt(e)
+    return min(ruzgar_carpani(ruzgar_hizi) * e, YAYILMA_CARPANI_TAVANI)
 
 
 def yayilma_hizi_belirle(ruzgar_hizi, egim_derece, ruzgar_yonu_egime_uyumlu):
-    """Rüzgar yönü eğimin yokuş yukarı yönüyle örtüşüyorsa yayılma hızlanır."""
-    hiz_puani = ruzgar_hizi * 0.6 + egim_derece * 0.4
-    if ruzgar_yonu_egime_uyumlu:
-        hiz_puani *= 1.3
-    if hiz_puani < 30:
+    """Rüzgar yönü eğimin yokuş yukarı yönüyle örtüşüyorsa yayılma hızlanır.
+
+    v2 (Ay 4): Eski toplamsal puanda (rüzgar·0.6 + eğim·0.4) düz arazide "hızlı"
+    sonucu için ~100 km/s rüzgar gerekiyordu. Artık çarpımsal model:
+      10 km/s, düz        → ×1.7 → yavas
+      20 km/s, düz        → ×2.7 → orta
+      40 km/s, düz        → ×7.5 → hizli
+      20 km/s, 18° yokuş yukarı + rüzgar aynı yönde → ×9.5 → hizli
+    """
+    carpan = yayilma_carpani(ruzgar_hizi, egim_derece, ruzgar_yonu_egime_uyumlu)
+    if carpan < 2.5:
         return "yavas"
-    elif hiz_puani < 60:
+    elif carpan < 6.0:
         return "orta"
     return "hizli"
 
 
 def egim_cezasi(egim_derece):
-    """A* rota maliyetine eklenen ceza — çok dik yollardan ekipleri kaçırır."""
+    """[ESKİ — Hafta 3 notebook'u için korunuyor] A* maliyetine eklenen sabit ceza.
+    Yeni rota motoru (rota.py) eğimi hız ve güvenlik çarpanı olarak kullanır."""
     if egim_derece < 10:
         return 0
     elif egim_derece < 20:
@@ -119,8 +231,15 @@ def egim_cezasi(egim_derece):
 
 
 def cost_hesapla(risk, yayilma_riski, mesafe, oncelik, zaman, erisilebilirlik, egim_derece):
-    """Bir yol segmentinin A* maliyeti.
-    Cost = Risk + Yayılım Riski + Mesafe − Öncelik + Zaman + Erişilebilirlik + Eğim Cezası"""
+    """[ESKİ — Hafta 3 notebook'u için korunuyor, yeni kodda kullanmayın]
+    Cost = Risk + Yayılım Riski + Mesafe − Öncelik + Zaman + Erişilebilirlik + Eğim Cezası
+
+    Sorunları (Ay 4'te rota.py ile çözüldü):
+      * "− Öncelik" maliyeti negatif yapabilir → A*/Dijkstra doğruluğu bozulur.
+        Öncelik bir YOLUN değil HEDEFİN özelliği; tahliye.py hedef seçiminde kullanır.
+      * Farklı birimler toplanıyor (risk 0-1, mesafe km, ceza 0-30).
+      * Mesafe ve zaman aynı şeyi iki kez sayıyor.
+    Yeni model: maliyet = seyahat_süresi × (1 + tehdit + risk + eğim güvenlik payı)."""
     return (
         risk + yayilma_riski + mesafe
         - oncelik + zaman + erisilebilirlik

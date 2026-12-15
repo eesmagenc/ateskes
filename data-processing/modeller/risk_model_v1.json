@@ -1,0 +1,136 @@
+{
+  "model": "risk_model_v1",
+  "algoritma": "hgb",
+  "olusturma": "2026-12-15T13:16:03+00:00",
+  "ozellikler": {
+    "sicaklik_maks": {
+      "aciklama": "Günlük en yüksek sıcaklık",
+      "birim": "°C"
+    },
+    "nem_min": {
+      "aciklama": "Günlük en düşük bağıl nem",
+      "birim": "%"
+    },
+    "ruzgar_ort": {
+      "aciklama": "Günlük ortalama rüzgar (10 m)",
+      "birim": "km/s"
+    },
+    "ruzgar_maks": {
+      "aciklama": "Günlük en yüksek rüzgar (10 m)",
+      "birim": "km/s"
+    },
+    "yagis": {
+      "aciklama": "Günlük toplam yağış",
+      "birim": "mm"
+    },
+    "yagissiz_gun": {
+      "aciklama": "Son ≥1 mm yağıştan beri geçen gün",
+      "birim": "gün"
+    },
+    "ffmc": {
+      "aciklama": "FWI: ince ölü yakıt nem kodu",
+      "birim": "-"
+    },
+    "dmc": {
+      "aciklama": "FWI: humus nem kodu",
+      "birim": "-"
+    },
+    "dc": {
+      "aciklama": "FWI: kuraklık kodu",
+      "birim": "-"
+    },
+    "isi": {
+      "aciklama": "FWI: ilk yayılma indeksi",
+      "birim": "-"
+    },
+    "bui": {
+      "aciklama": "FWI: yanabilir yakıt indeksi",
+      "birim": "-"
+    },
+    "fwi": {
+      "aciklama": "FWI: yangın hava indeksi",
+      "birim": "-"
+    },
+    "yukseklik_ort": {
+      "aciklama": "Hücre ortalama yükseklik",
+      "birim": "m"
+    },
+    "egim_ort": {
+      "aciklama": "Hücre ortalama eğim",
+      "birim": "derece"
+    },
+    "egim_p90": {
+      "aciklama": "Hücredeki eğimin 90. yüzdeliği (dik arazi oranı)",
+      "birim": "derece"
+    },
+    "oran_agac": {
+      "aciklama": "Ağaç örtüsü oranı",
+      "birim": "0-1"
+    },
+    "oran_maki": {
+      "aciklama": "Çalı/maki oranı",
+      "birim": "0-1"
+    },
+    "oran_cayir": {
+      "aciklama": "Çayır oranı",
+      "birim": "0-1"
+    },
+    "oran_tarim": {
+      "aciklama": "Tarım oranı",
+      "birim": "0-1"
+    },
+    "oran_yerlesim": {
+      "aciklama": "Yerleşim oranı",
+      "birim": "0-1"
+    },
+    "yakit_ort": {
+      "aciklama": "Ortalama yakıt çarpanı (arazi_ortusu.YAKIT)",
+      "birim": "0-1"
+    },
+    "yil_gunu_sin": {
+      "aciklama": "Mevsimsellik: sin(2π·gün/365)",
+      "birim": "-"
+    },
+    "yil_gunu_cos": {
+      "aciklama": "Mevsimsellik: cos(2π·gün/365)",
+      "birim": "-"
+    }
+  },
+  "egitim_yillari": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023
+  ],
+  "dogrulama": "ileri-zincirli yıllık, katlar [2020, 2021, 2022, 2023]",
+  "test_yili": 2024,
+  "kalibrasyon": "Platt (katman-dışı tahminler)",
+  "satir_sayisi": {
+    "egitim": 191227,
+    "test": 38256
+  },
+  "egitim_taban_oran": 0.001098,
+  "alarm_esigi_ust10": 0.00229,
+  "metrikler_dogrulama": {
+    "roc_auc": 0.7585,
+    "pr_auc": 0.0041,
+    "taban_oran": 0.001,
+    "recall_ust10": 0.3924,
+    "precision_ust10": 0.0041,
+    "lift_ust10": 3.9239,
+    "brier_kalibre": 0.001032
+  },
+  "metrikler_test": {
+    "roc_auc": 0.7308,
+    "pr_auc": 0.0055,
+    "taban_oran": 0.0012,
+    "brier": 0.0012,
+    "recall_ust10": 0.4348,
+    "precision_ust10": 0.0052,
+    "lift_ust10": 4.3474,
+    "brier_ham": 0.001202
+  },
+  "hedef_tanimi": "Hücrede (0.1°) o gün VIIRS ile yeni bitki örtüsü yangını tespiti (önceki 3 günde komşu hücreler dahil tespit yok)",
+  "kapsam": "Muğla ve çevresi, Mayıs-Ekim. Başka bölge/mevsimde doğrulanmadı."
+}

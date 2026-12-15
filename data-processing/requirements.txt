@@ -7,3 +7,7 @@ geopandas
 overpy
 requests
 networkx
+pillow
+pytest
+rasterio
+joblib
