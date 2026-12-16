@@ -1,0 +1,24 @@
+# AteşKes frontend — Netlify ayarı
+# Netlify'da site oluştururken "Base directory" = frontend seçin; build komutu yok
+# (statik HTML/CSS/JS). Canlı backend adresi config.js'teki CANLI_BACKEND_URL.
+
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+
+# JS/CSS kısa süre önbelleklenir — yeni sürüm birkaç dakika içinde görünür
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=300"
+
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=300"

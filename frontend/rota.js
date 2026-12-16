@@ -18,10 +18,6 @@ const RotaPlanlama = (() => {
     ["Orman yolu", p => `${((p.yol_tipi_m?.orman_yolu || 0) / 1000).toFixed(1)} km`, p => p.yol_tipi_m?.orman_yolu || 0]
   ];
 
-  function kacis(metin) {
-    return String(metin ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
   function karsilastirmaTablosu(onerilen, enKisa, { enKisaEtiket = "En kısa" } = {}) {
     if (!onerilen) return "";
     const ayni = enKisa && Math.abs(enKisa.uzunluk_m - onerilen.uzunluk_m) < 1 && Math.abs(enKisa.sure_dk - onerilen.sure_dk) < 0.01;
@@ -42,7 +38,7 @@ const RotaPlanlama = (() => {
 
   function nedenListesi(aciklama) {
     if (!aciklama || !aciklama.length) return "";
-    return `<ul class="rota-nedenler">${aciklama.map(a => `<li>${kacis(a)}</li>`).join("")}</ul>`;
+    return `<ul class="rota-nedenler">${aciklama.map(a => `<li>${htmlKacis(a)}</li>`).join("")}</ul>`;
   }
 
   function mesafe(a, b) {
@@ -133,7 +129,7 @@ const RotaPlanlama = (() => {
         const r = await Api.rota(durum.bas, durum.hedef, { profil, senaryo: aktif.id });
         cizgileriTemizle();
         if (!r.bulundu) {
-          sonuc.innerHTML = `<p class="rota-bilgi uyari">Rota bulunamadı. ${kacis(r.aciklama?.join?.(" ") || r.aciklama || "")}</p>`;
+          sonuc.innerHTML = `<p class="rota-bilgi uyari">Rota bulunamadı. ${htmlKacis(r.aciklama?.join?.(" ") || r.aciklama || "")}</p>`;
           return;
         }
         if (r.en_kisa) {

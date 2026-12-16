@@ -2,7 +2,7 @@
 const map = L.map('map').setView([37.2153, 28.3636], 10);
 
 
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_31bb_1_b53b43996e67049c65f76f0c', {
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
   attribution: '&copy; OpenStreetMap katkıda bulunanlar &copy; CARTO',
   subdomains: 'abcd',
   maxZoom: 19
@@ -38,13 +38,6 @@ function riskBoyutu(kategori) {
   return 18; // kritik — artık en büyük
 }
 
-
-// Backend'den gelen metinler (OSM isimleri vb.) HTML'e basılmadan önce kaçırılır.
-function htmlKacis(metin) {
-  return String(metin ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[c]));
-}
 
 // Gerçek FIRMS noktalarının adı yok, kimlikleri "nokta_36.85_28.27" gibi.
 // Kullanıcıya bunun yerine okunabilir bir etiket göster.
@@ -127,7 +120,6 @@ function geojsonDonustur(bolgeler) {
         risk_skoru: b.risk_skoru,
         oncelik_skoru: b.oncelik_skoru,
         tahliye_skoru: b.tahliye_skoru,
-        // hava_durumu: Ay 2 / Hafta 5'te kontrata girecek, şekli netleşince eklenecek.
         yangin_yonu_derece: b.yangin_yonu_derece,
         yayilma_hizi: b.yayilma_hizi,
         yukseklik_metre: b.yukseklik_metre,
@@ -142,7 +134,9 @@ function geojsonDonustur(bolgeler) {
 function bolgeleriHaritayaYukle(bolgeler) {
   const geojson = geojsonDonustur(bolgeler);
 
-  const geojsonKatmani = L.geoJSON(geojson, {
+  // Marker'lar L.geoJSON ile üretilir (pointToLayer), tumMarkerlar'a kaydedilir;
+  // haritaya filtreleriUygula() ekler.
+  L.geoJSON(geojson, {
     pointToLayer: function (feature, latlng) {
       const props = feature.properties;
       const kategori = riskKategori(props.risk_skoru);
@@ -782,7 +776,6 @@ document.getElementById("senaryo-kapat").addEventListener("click", () => senaryo
 
 // --- Katman Grupları ve Haritaya Başlangıçta Ekleme ---
 const riskNoktalari = clusterGrup; 
-const kritikAlanlar = L.layerGroup(); // Şimdilik boş / yakında
 
 // Sadece Risk Noktaları varsayılan açık; Yollar, Heatmap ve Rota
 // kullanıcı Katmanlar panelinden manuel açana kadar haritaya

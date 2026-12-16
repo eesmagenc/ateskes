@@ -134,42 +134,6 @@ body {
   }
 }
 
-.legend {
-  background: rgba(20, 20, 20, 0.85);
-  color: #fff;
-  padding: 6px 10px;
-  border-radius: 6px;
-  font-size: 11px;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
-  line-height: 1.4;
-}
-
-.legend h4 {
-  margin: 0 0 4px 0;
-  font-size: 12px;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.legend-dot.dusuk {
-  background: #2ecc71;
-}
-
-.legend-dot.orta {
-  background: #f1c40f;
-}
-
 header {
   background: #111;
   color: #fff;
@@ -207,8 +171,6 @@ header {
   align-items: center;
   gap: 16px;
 }
-
-
 
 #filtre-toggle {
   background: rgba(255, 255, 255, 0.08);
@@ -656,10 +618,7 @@ input[data-risk="dusuk"]:checked+.toggle-switch {
   background: rgba(232, 89, 12, 0.85);
   box-shadow: 0 0 16px #e8590c;
 }
-
-/* --- Legend & filtre paneli noktaları --- */
-.legend-dot.kritik { background: #e74c3c; }
-.legend-dot.yuksek { background: #e8590c; }
+/* --- Filtre paneli renk noktaları --- */
 .dot.kritik { background: #e74c3c; box-shadow: 0 0 6px #e74c3c; }
 .dot.yuksek { background: #e8590c; box-shadow: 0 0 6px #e8590c; }
 
@@ -1077,16 +1036,6 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
   text-align: left;
 }
 
-.katman-chevron {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.2s;
-}
-
-#katman-toggle.acik .katman-chevron {
-  transform: rotate(180deg);
-}
-
 #katman-listesi {
   max-height: 0;
   overflow: hidden;
@@ -1150,38 +1099,8 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
 }
 
 .katman-icon-kritik { color: #e74c3c; }
-.katman-icon-yol { color: #3b82f6; }
 .katman-icon-heatmap { color: #f97316; }
 .katman-icon-rota { color: #22d3ee; }
-
-.katman-kilitli {
-  color: #6b7280;
-  font-size: 10.5px;
-  opacity: 0.65;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  cursor: not-allowed;
-}
-
-.katman-kilitli .katman-check {
-  opacity: 0.4;
-}
-
-.katman-lock {
-  width: 11px;
-  height: 11px;
-  color: #6b7280;
-  flex-shrink: 0;
-}
-
-.katman-yakinda {
-  margin-left: auto;
-  font-size: 9px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #9aa0a6;
-  padding: 2px 6px;
-  border-radius: 20px;
-}
 
 /* --- Heatmap yarı saydamlık --- */
 .leaflet-heatmap-layer {
@@ -1245,15 +1164,6 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
 
 .leaflet-control-layers input {
   accent-color: #e8590c;
-}
-
-/* Kritik alanlar placeholder (yakında) stili */
-.katman-pasif {
-  opacity: 0.45;
-  cursor: not-allowed !important;
-}
-.katman-pasif input {
-  cursor: not-allowed !important;
 }
 /* ============================================
    HARİTA KONTROLLERİ (Zoom butonları)
@@ -1393,39 +1303,6 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
   to {
     stroke-dashoffset: -18;
   }
-}
-
-/* --- Rota başlangıç/hedef sembolleri (risk marker'larından ayrık) --- */
-.rota-nokta {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #22d3ee;
-  box-shadow: 0 0 10px rgba(34, 211, 238, 0.6);
-}
-
-.rota-nokta i {
-  width: 14px;
-  height: 14px;
-}
-
-.rota-baslangic {
-  background: rgba(239, 68, 68, 0.25);
-}
-
-.rota-baslangic i {
-  color: #ef4444;
-}
-
-.rota-hedef {
-  background: rgba(34, 211, 238, 0.2);
-}
-
-.rota-hedef i {
-  color: #22d3ee;
 }
 /* =========================================================
    DURUM BİLDİRİMLERİ (yükleniyor / hata / bilgi) + örnek veri rozeti

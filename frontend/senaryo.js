@@ -57,10 +57,6 @@ const Senaryo = (() => {
     };
   }
 
-  function kacis(metin) {
-    return String(metin ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
   function alanAdi(p) {
     const tip = TIP_ADI[p.tip] || p.tip || "Alan";
     return p.isim && p.isim !== "isimsiz" ? p.isim : `${tip} (isimsiz)`;
@@ -127,7 +123,7 @@ const Senaryo = (() => {
       });
       L.marker(latlng, { icon: ikon, zIndexOffset: 1000, keyboard: false })
         .bindTooltip(`
-          <strong>${kacis(p.ad || "Yangın")}</strong><br>
+          <strong>${htmlKacis(p.ad || "Yangın")}</strong><br>
           Risk %${Math.round((p.risk ?? 0) * 100)} · eğim ${p.egim_derece ?? "—"}°<br>
           Rüzgar ${p.ruzgar_hizi ?? "—"} km/s, ${p.ruzgar_yonu ?? "—"}°'den<br>
           Baş yönü ${p.bas_yonu ?? "—"}° · ${p.yayilma_m_sa_bas ? Math.round(p.yayilma_m_sa_bas) + " m/sa" : "—"}`,
@@ -165,10 +161,10 @@ const Senaryo = (() => {
             <span class="durum-rozet" style="background:${d.renk}">${d.etiket.toUpperCase()}</span>
             <span class="senaryo-popup-sira">#${p.sira ?? "—"}</span>
           </div>
-          <strong>${kacis(alanAdi(p))}</strong>
-          <span class="senaryo-popup-tip">${kacis(TIP_ADI[p.tip] || p.tip || "")}</span>
+          <strong>${htmlKacis(alanAdi(p))}</strong>
+          <span class="senaryo-popup-tip">${htmlKacis(TIP_ADI[p.tip] || p.tip || "")}</span>
           <dl>
-            <dt>Öncelik (${kacis(TIP_ADI[p.tip] || p.tip || "alan")})</dt><dd>%${Math.round((p.oncelik ?? 0) * 100)}</dd>
+            <dt>Öncelik (${htmlKacis(TIP_ADI[p.tip] || p.tip || "alan")})</dt><dd>%${Math.round((p.oncelik ?? 0) * 100)}</dd>
             <dt>Yangın tehdidi</dt><dd>%${Math.round((p.tehdit ?? 0) * 100)}</dd>
             <dt>Yangının varışı</dt><dd>~${dk(p.yangin_varis_dk)}</dd>
             <dt>Hazırlık + tahliye</dt><dd>${dk(p.hazirlik_dk)} + ${dk(p.tahliye_dk)}</dd>
@@ -177,8 +173,8 @@ const Senaryo = (() => {
             <dt>Tahliye skoru</dt><dd>%${Math.round((p.tahliye_skoru ?? 0) * 100)}</dd>
             ${p.rota_uzunluk_km != null ? `<dt>Toplanma alanına</dt><dd>${p.rota_uzunluk_km} km</dd>` : ""}
           </dl>
-          ${p.aciklama ? `<p>${kacis(p.aciklama)}</p>` : ""}
-          <button type="button" class="rota-buraya" data-lat="${p.lat}" data-lon="${p.lon}" data-ad="${kacis(alanAdi(p))}">Buraya rota çiz</button>
+          ${p.aciklama ? `<p>${htmlKacis(p.aciklama)}</p>` : ""}
+          <button type="button" class="rota-buraya" data-lat="${p.lat}" data-lon="${p.lon}" data-ad="${htmlKacis(alanAdi(p))}">Buraya rota çiz</button>
         </div>`;
     }
 
@@ -230,9 +226,9 @@ const Senaryo = (() => {
           case "rota_tahliye": {
             const s = ROTA_STILI[p.katman];
             const ipucu = p.katman === "rota_mudahale"
-              ? `Müdahale: ${kacis(p.istasyon || "itfaiye")} · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`
+              ? `Müdahale: ${htmlKacis(p.istasyon || "itfaiye")} · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`
               : p.katman === "rota_tahliye"
-                ? `Tahliye: ${kacis(p.alan || "")} · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`
+                ? `Tahliye: ${htmlKacis(p.alan || "")} · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`
                 : `Reddedilen en kısa rota · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`;
             L.geoJSON(tek, { style: { color: "#0b1220", weight: s.kalinlik + 2.5, opacity: 0.55 }, interactive: false })
               .addTo(katmanlar.rotalar);
@@ -257,7 +253,7 @@ const Senaryo = (() => {
         L.marker([i.lat, i.lon], {
           keyboard: false,
           icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="senaryo-itfaiye" aria-hidden="true">🚒</div>' })
-        }).bindTooltip(kacis(i.isim), { direction: "top", className: "senaryo-tooltip", offset: [0, -8] })
+        }).bindTooltip(htmlKacis(i.isim), { direction: "top", className: "senaryo-tooltip", offset: [0, -8] })
           .addTo(katmanlar.yayilim);
       });
     }
@@ -368,5 +364,5 @@ const Senaryo = (() => {
     };
   }
 
-  return { DURUM, TIP_ADI, olustur, alanAdi, kacis, dk, km };
+  return { DURUM, TIP_ADI, olustur, alanAdi, dk, km };
 })();

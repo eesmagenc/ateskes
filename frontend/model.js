@@ -164,20 +164,16 @@ const ModelRiski = (() => {
     return noktaOnbellek.get(anahtar);
   }
 
-  function kacis(metin) {
-    return String(metin ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
   // Dönüş değeri HTML'dir; backend'den gelen metinler kaçırılır.
   function degerlendirmeMetni(r) {
-    if (!r || !r.seviye) return { ana: "Değerlendirme yok", alt: r && r.neden ? kacis(r.neden) : "" };
+    if (!r || !r.seviye) return { ana: "Değerlendirme yok", alt: r && r.neden ? htmlKacis(r.neden) : "" };
     const yontem = r.yontem === "model_v1" ? "Model v1" : "Kural tabanlı (yedek)";
     const parcalar = [];
     if (r.yontem === "model_v1" && r.goreli_risk != null) parcalar.push(`ortalama günün ${r.goreli_risk}×`);
     if (r.fwi != null) parcalar.push(`FWI ${r.fwi}${r.fwi_sinifi ? ` (${FWI_SINIFI[r.fwi_sinifi] || r.fwi_sinifi})` : ""}`);
     return {
-      ana: kacis(`${r.seviye.charAt(0).toUpperCase() + r.seviye.slice(1)} · ${yontem}`),
-      alt: [kacis(parcalar.join(" · ")), r.neden ? `Not: ${kacis(r.neden)}` : ""].filter(Boolean).join("<br>")
+      ana: htmlKacis(`${r.seviye.charAt(0).toUpperCase() + r.seviye.slice(1)} · ${yontem}`),
+      alt: [htmlKacis(parcalar.join(" · ")), r.neden ? `Not: ${htmlKacis(r.neden)}` : ""].filter(Boolean).join("<br>")
     };
   }
 
