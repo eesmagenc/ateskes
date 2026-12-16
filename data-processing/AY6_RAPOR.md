@@ -5,7 +5,7 @@ Plan: Hafta 21-24, Sultan'ın final teslimi: **son model + doğrulama raporu + m
 | Hafta | Plan maddesi | Teslim |
 |---|---|---|
 | 21 | Model dosyalarını ve eğitim hattını düzenle; sürüm, veri seti ve özellikleri kayda al; güçlü ve zayıf yönleri yaz | `calistir.py` (tek komutla tüm hat), `MODEL_KARTI.md`, `modeller/risk_model_v1.json` |
-| 22 | Canlı model servisini örnek isteklerle kontrol et; model boyutu ve çıkarım süresi | `dogrulama.py` bölüm 1-2: 13 istekte **0 beklenmeyen hata**; 45 KB, tek hücre ~2.5 ms |
+| 22 | Canlı model servisini örnek isteklerle kontrol et; model boyutu ve çıkarım süresi | `dogrulama.py` bölüm 1-2: 13 istekte **0 beklenmeyen hata**; 45 KB, tek hücre ~3 ms |
 | 23 | Model yaklaşımı, veri, metrik ve sınırlılıkları sunum diliyle hazırla; örnek olaylarda karar mantığı | `SUNUM_NOTLARI.md` (10 slayt + soru-cevap), `dogrulama.py` bölüm 3 |
 | 24 | Son modeli pilot senaryolarla doğrula; eğim, yükseklik, rüzgar ve risk ilişkisini tekrar kontrol et; sınırlılıklar ve sonraki aşama | `dogrulama.py` bölüm 4-5, bu rapor |
 

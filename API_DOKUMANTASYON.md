@@ -116,6 +116,7 @@ Yangın kaynağı: `?senaryo=<id>` verilirse demo senaryosu, verilmezse veritaba
 | `GET /tehdit-izgarasi?senaryo&adim` | Isı haritası için `[[lat, lon, tehdit], ...]` + 1 ve 3 saatlik tahmini çevre |
 | `GET /risk?lat&lon[&gun=0\|1][&sicaklik&nem&ruzgar&egim]` | Noktanın yangın çıkma riski. `yontem`: `model_v1` veya `kural_v2` (yedek), `neden` alanı neden yedeğe düşüldüğünü söyler |
 | `GET /risk-haritasi?gun=0\|1` | Muğla 0.1° hücrelerinde model riski (208 hücre): `olasilik`, `goreli_risk`, `seviye`, `fwi` |
+| `GET /risk-haritasi?tarih=2021-08-03` | **Geçmiş gün geri oynatma** (2019-2024, Mayıs-Ekim): model o günün gerçek hava/FWI değerleriyle çalışır, `gercek_yangin` o gün çıkan yangınları işaretler. Sezon dışı (kış) demolar için. Kapsam dışı tarih → 400 |
 | `GET /model-karti` | Model kartı: özellikler, eğitim yılları, doğrulama/test metrikleri, kapsam |
 
 **GeoJSON katmanları** (`properties.katman`): `yangin`, `tahmini_cevre`, `tahmini_cevre_kotu`, `rota_mudahale`,
@@ -123,7 +124,7 @@ Yangın kaynağı: `?senaryo=<id>` verilirse demo senaryosu, verilmezse veritaba
 
 **`/risk` yanıt örneği (Mayıs-Ekim, Muğla):**
 ```json
-{"yontem": "model_v1", "olasilik": 0.0041, "goreli_risk": 3.7, "seviye": "yüksek",
+{"yontem": "model_v1", "olasilik": 0.0041, "goreli_risk": 3.7, "seviye": "orta",
  "fwi": 48.2, "fwi_sinifi": "cok_yuksek", "tarih": "2026-08-14", "hucre_id": "h_04_11",
  "hava": {"sicaklik_maks": 36.1, "nem_min": 18.0, "ruzgar_maks": 27.4, "yagis": 0.0}}
 ```

@@ -13,7 +13,7 @@ yazıldı; eksik kalan Ay 2-3 işleri tamamlanıp rota/tahliye motoruna geri ba�
 | 8 | Eğitim veri seti | Muğla 2019-2024, hücre-gün tablosu, zamansal bölme | `veri_seti.py`, `veri/model/veri_seti.csv.gz` |
 | 9 | Özellik mühendisliği | Kanada FWI sistemi (standart test vektörüyle doğrulandı), arazi örtüsü, mevsimsellik | `fwi.py`, `arazi_ortusu.py` |
 | 10 | Belirsizlik | Erken/orta/geç varış senaryosu, kötü durum güvenlik payı, tahmini çevre bandı | `yayilim.py`, `tahliye.py` |
-| 11 | Metrikler, kalibrasyon | ROC-AUC, PR-AUC, Brier, Recall/Precision@%10, isotonic kalibrasyon, hata analizi | `model_egitimi.py`, `veri/model/model_raporu.md` |
+| 11 | Metrikler, kalibrasyon | ROC-AUC, PR-AUC, Brier, Recall/Precision@%10, Platt kalibrasyonu, hata analizi | `model_egitimi.py`, `veri/model/model_raporu.md` |
 | 12 | Model v1 + servis | joblib + JSON kart, kural tabanlı yedekli servis, 3 endpoint | `risk_modeli.py`, `modeller/`, `backend/rota_api.py` |
 
 Testler: `pytest tests/` → **45/45** geçiyor (14 yeni test: FWI test vektörü, arazi örtüsü, kalite kontrolleri, eğim, metrik, servis yedeği).
@@ -86,16 +86,16 @@ veriyle doğrulanmış bir modelin gelmesi bu ayın ana çıktısı**. FWI tek b
 anlamlı ama mütevazı biçimde daha iyi.
 
 **Kalibrasyon:** test yılında 5 kovada tahmin edilen ve gerçekleşen oranlar örtüşüyor (ör. en üst kova
-%0.35 tahmin / %0.34 gerçek). Bu yüzden arayüzde "taban riskin X katı" (`goreli_risk`) güvenle gösterilebilir.
+%0.38 tahmin / %0.33 gerçek). Bu yüzden arayüzde "taban riskin X katı" (`goreli_risk`) güvenle gösterilebilir.
 
 **En etkili özellikler:** mevsim, yükseklik, DC (kuraklık kodu, ~2 aylık birikim), tarım oranı, minimum nem,
 rüzgar, FWI. Yani anlık sıcaklıktan çok **birikmiş kuraklık** belirleyici — FWI'yı eklemenin gerekçesi bu.
 
 **Hata analizi:** yanlış alarmların büyük kısmı Haziran-Ağustos ve Ekim'de, FWI'nın zaten yüksek olduğu günler:
-"hava çok riskli ama tutuşturan olmadı". Kaçan yangınlar daha ormanlık (ağaç+maki %63) ve FWI'sı daha düşük
-(44 vs 59) hücrelerde — insan kaynaklı/kısa süreli tutuşmalar. v2 için en değerli ek: yol/yerleşime yakınlık.
+"hava çok riskli ama tutuşturan olmadı". Kaçan yangınlar daha ormanlık (ağaç+maki %69) ve FWI'sı daha düşük
+(44 vs 57) hücrelerde — insan kaynaklı/kısa süreli tutuşmalar. v2 için en değerli ek: yol/yerleşime yakınlık.
 
-**Somut kontrol:** 3 Ağustos 2021 (Muğla yangın haftası) için bölge ortalaması taban riskin **4.6 katı**,
+**Somut kontrol:** 3 Ağustos 2021 (Muğla yangın haftası) için bölge ortalaması taban riskin **5.0 katı**,
 10 Mayıs 2024 için **0.3 katı**.
 
 **Servis (Hafta 12):** `risk_modeli.py` canlı tahminde Open-Meteo'dan son 92 günü çekip FWI zincirini kurar.
@@ -110,7 +110,7 @@ Tam rapor: `veri/model/model_raporu.md` · Model kartı: `modeller/risk_model_v1
 - Tahliye durumu kötü senaryoya göre de kontrol edilir: İZLE olarak görünen alan, kötü durumda güvenlik payı
   60 dk'nın altına düşüyorsa HAZIRLIK'a yükseltilir. Tabloda `guvenlik_payi_kotu_dk` sütunu.
 - Haritada `tahmini_cevre_kotu` katmanı: aynı süre içindeki en kötü durum çevresi.
-- Model tarafında: isotonic kalibrasyon sayesinde olasılık "%x" olarak okunabilir (kalibrasyon tablosu raporda).
+- Model tarafında: Platt kalibrasyonu sayesinde olasılık "%x" olarak okunabilir (kalibrasyon tablosu raporda).
 
 ## 7. Sınırlılıklar
 

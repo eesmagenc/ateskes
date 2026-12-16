@@ -101,3 +101,17 @@ Tüm bölge 0.5 saniyede hesaplanır.
   Etiketi üreten uydu bilgisi özelliklere girmiyor.
 - **"Kendi ağırlıklarınızı mı uydurdunuz?"** Risk modelinde hayır: ağırlıkları veri belirledi. Yayılımda
   literatürdeki kurallar (ISI, McArthur) kullanıldı. Rotada ağırlıklar politika tercihi; duyarlılık analiziyle sunuluyor.
+- **"Model hiç ıskaladı mı?"** Evet. Hisarönü 2021 yangınında hücre 208 içinde 124. sıradaydı: o gün bölgenin tamamı
+  aşırı riskliydi (FWI 61, 48 gün yağışsız) ve 2 yıllık eğitim verisi hücreleri ayırt etmeye yetmedi. Az verinin
+  dürüst bir örneği; veri yılı arttıkça (Bördübet'te 3 yıl) ayrım güçleniyor.
+
+### Canlı demo notu
+
+Model yalnızca yangın sezonu (Mayıs-Ekim) için doğrulandı. Sunum kış aylarındaysa canlı `/risk` bilerek kural
+tabanlı skora düşer (yanıtta `yontem: kural_v2` ve `neden` görünür). Modeli canlı göstermek için geçmiş gün
+geri oynatmasını kullanın:
+
+- `GET /risk-haritasi?tarih=2021-08-03`: Muğla yangın haftası, bölge ortalaması taban riskin ~5 katı
+- `GET /risk-haritasi?tarih=2024-05-10`: sakin bir bahar günü, ~0.3 katı
+
+İki haritayı art arda göstermek "model riskli günü sakin günden ayırabiliyor mu?" sorusunu tek bakışta yanıtlar.

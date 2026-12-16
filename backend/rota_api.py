@@ -168,8 +168,23 @@ def risk(lat: float = Query(..., example=37.03), lon: float = Query(..., example
 
 
 @router.get("/risk-haritasi", summary="Muğla 0.1° hücrelerinde bugünkü/yarınki model riski (ısı haritası)")
-def risk_haritasi_endpoint(gun: int = Query(0, ge=0, le=1)):
-    from risk_modeli import risk_haritasi
+def risk_haritasi_endpoint(gun: int = Query(0, ge=0, le=1),
+                           tarih: str | None = Query(None, example="2021-08-03",
+                                                     description="Geçmiş gün (2019-2024, Mayıs-Ekim) — demo/geri "
+                                                                 "oynatma. Verilirse canlı hava yerine veri seti kullanılır.")):
+    from risk_modeli import gecmis_risk_haritasi, risk_haritasi
+    if tarih:
+        try:
+            hucreler = gecmis_risk_haritasi(tarih)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except RuntimeError as e:
+            raise HTTPException(503, str(e))
+        return {"hucre_boyutu_derece": 0.1, "hucre_sayisi": len(hucreler), "tarih": tarih, "kaynak": "veri_seti",
+                "gercek_yangin_sayisi": sum(h["gercek_yangin"] for h in hucreler), "hucreler": hucreler,
+                "not": "Geçmiş gün geri oynatması: model o günün gerçek hava/FWI değerleriyle çalıştırıldı. "
+                       "gercek_yangin = o gün hücrede uydunun gördüğü yeni yangın. O gün yangını zaten süren hücreler "
+                       "veri setinde olmadığı için listede yer almaz."}
     try:
         hucreler = risk_haritasi(gun)
     except RuntimeError as e:

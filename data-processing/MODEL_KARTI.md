@@ -43,7 +43,7 @@ Monoton kısıtlar: sıcaklık, rüzgar, yağışsız gün ve 6 FWI bileşeni **
 | Karşılaştırma, test: FWI tek başına | 0.671 | 0.33 | 3.3× |
 
 Kalibrasyon: test yılında 5 kovada tahmin edilen ve gerçekleşen oranlar örtüşüyor (`veri/model/model_raporu.md`).
-Hız: tek hücre ~2.5 ms, tüm bölge (208 hücre) ~3 ms; yükleme ~10 ms (`veri/model/dogrulama_raporu.md`).
+Hız: tek hücre ~3 ms, tüm bölge (208 hücre) ~3 ms; yükleme ~10 ms (`veri/model/dogrulama_raporu.md`).
 
 ## Güçlü yönler
 

@@ -213,6 +213,39 @@ def risk_tahmini(lat: float, lon: float, sicaklik=None, nem=None, ruzgar=None, e
     return {"yontem": "kural_v2", "neden": neden, "skor": sk, "seviye": kural_seviyesi(sk)} | ek
 
 
+@lru_cache(maxsize=1)
+def _gecmis_veri() -> pd.DataFrame:
+    from veri_seti import veri_seti_yukle
+    return veri_seti_yukle()
+
+
+def gecmis_risk_haritasi(tarih: str) -> list[dict]:
+    """Geçmiş bir gün (2019-2024, Mayıs-Ekim) için tüm hücrelerin model riski — demo/geri oynatma.
+
+    Canlı tahmin yalnızca yangın sezonunda modeli kullanır; sezon dışında (ör. kış aylarındaki sunum)
+    modelin gerçek bir günde nasıl davrandığını göstermek için eğitim veri setindeki o günün özellikleri kullanılır.
+    O gün gerçekten yeni yangın çıkan hücreler `gercek_yangin=True` ile işaretlenir.
+    """
+    model = model_yukle()
+    if model is None:
+        raise RuntimeError("Model dosyası yok: önce model_egitimi.py çalıştırılmalı.")
+    d = _gecmis_veri()
+    gun = pd.Timestamp(tarih)
+    x = d[d.tarih == gun]
+    if x.empty:
+        ilk, son = d.tarih.min().date(), d.tarih.max().date()
+        raise ValueError(f"{gun.date()} veri setinde yok (kapsam {ilk} – {son}, yalnızca Mayıs-Ekim).")
+    from veri_seti import OZELLIKLER
+    p = model.olasilik(x[list(OZELLIKLER)])
+    import json
+    with open(MODEL_YOLU.replace(".joblib", ".json"), encoding="utf-8") as f:
+        taban = json.load(f)["egitim_taban_oran"]
+    return [{"hucre_id": r.hucre_id, "lat": float(r.lat), "lon": float(r.lon),
+             "olasilik": round(float(pi), 5), "goreli_risk": round(float(pi) / taban, 2),
+             "seviye": seviye(float(pi), taban), "fwi": round(float(r.fwi), 1), "gercek_yangin": bool(r.hedef)}
+            for r, pi in zip(x.itertuples(), p)]
+
+
 def risk_haritasi(gun_ofseti: int = 0) -> list[dict]:
     """Tüm kara hücreleri için bugünün (veya yarının) model riski — ısı haritası için."""
     model = model_yukle()

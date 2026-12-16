@@ -128,3 +128,18 @@ def test_risk_servisi_parametresiz_bos_donmez(monkeypatch):
     monkeypatch.setattr(risk_modeli, "hava_ve_fwi", ag_yok)
     r = risk_modeli.risk_tahmini(39.9, 32.8)
     assert r["yontem"] == "yok" and "not" in r
+
+
+def test_gecmis_gun_geri_oynatma():
+    """Sezon dışı demo için: geçmiş bir günde model tüm hücreleri skorlar, gerçek yangınları işaretler."""
+    import os
+    import risk_modeli
+    if risk_modeli.model_yukle() is None or not os.path.exists(os.path.join(risk_modeli.CIKTI, "veri_seti.csv.gz")):
+        pytest.skip("model/veri seti yok")
+    h = risk_modeli.gecmis_risk_haritasi("2021-08-03")
+    assert 150 < len(h) <= 208  # o gün yangını süren hücreler veri setinden çıkarılmıştı
+    assert all(0 <= x["olasilik"] <= 1 for x in h)
+    ort = sum(x["goreli_risk"] for x in h) / len(h)
+    assert ort > 2  # Muğla yangın haftası: taban riskin belirgin üstü
+    with pytest.raises(ValueError):
+        risk_modeli.gecmis_risk_haritasi("2021-12-25")  # sezon dışı → veri setinde yok
