@@ -254,7 +254,16 @@ const heatmapKatmani = L.heatLayer([], {
 });
 
 // --- Yollar (Canvas Görseliyle Tam Uyumlu Mock Veri) ---
-const yolKatmani = L.layerGroup();
+// Her yol türü ayrı katman — Katmanlar panelinden ayrı ayrı açılıp kapanır.
+const yolKatmanlari = {
+  ana: L.layerGroup(),
+  tali: L.layerGroup(),
+  orman: L.layerGroup()
+};
+
+function yolKatmanlariniTemizle() {
+  Object.values(yolKatmanlari).forEach(k => k.clearLayers());
+}
 const mockYollar = [
   // Ana yol: Milas → Muğla merkez → Köyceğiz → Ortaca (D330 hattı, çok noktalı yumuşak güzergah)
   {
@@ -291,16 +300,20 @@ const mockYollar = [
   }
 ];
 
-// Plan üç kategori öngörüyor: ana yol / tali yol / orman yolu.
-// Esma'nın backend'inin "tip" alanında hangi tam string'leri kullandığını
-// henüz bilmiyoruz — bu fonksiyon hem Türkçe (ana/tali/orman) hem OSM'in
-// kendi highway isimlerini (primary/secondary/track gibi) kabaca kategorize
-// ediyor. Esma'dan kesin değerler gelince bu eşleştirme netleştirilecek.
+// Backend (yol_verisi.py) "tip" alanında ana_yol / tali_yol / orman_yolu
+// gönderiyor. Örnek yollar kısa adları (ana/tali/orman), ileride ham OSM
+// verisi gelirse diye highway isimleri de tanınıyor.
+const YOL_TIPI_ESLEME = {
+  ana_yol: "ana", ana: "ana", motorway: "ana", trunk: "ana", primary: "ana",
+  tali_yol: "tali", tali: "tali", secondary: "tali", tertiary: "tali",
+  unclassified: "tali", residential: "tali",
+  orman_yolu: "orman", orman: "orman", track: "orman", path: "orman"
+};
+
 function yolKategorisi(tip) {
-  const deger = (tip || "").toLowerCase();
-  if (["ana", "primary", "trunk", "motorway"].includes(deger)) return "ana";
-  if (["tali", "secondary", "tertiary"].includes(deger)) return "tali";
-  return "orman"; // track, unclassified, service, orman, vb. — bilinmeyen her şey
+  const kategori = YOL_TIPI_ESLEME[(tip || "").toLowerCase()];
+  if (!kategori) console.warn("Tanınmayan yol tipi, tali yol sayıldı:", tip);
+  return kategori || "tali";
 }
 
 function yolCiz(yol) {
@@ -321,7 +334,7 @@ function yolCiz(yol) {
     lineCap: "round",
     lineJoin: "round",
     smoothFactor: 1.5
-  }).addTo(yolKatmani);
+  }).addTo(yolKatmanlari[kategori]);
 
   // Asıl ince renkli çizgi
   L.polyline(yol.koordinatlar, {
@@ -332,7 +345,7 @@ function yolCiz(yol) {
     lineCap: "round",
     lineJoin: "round",
     smoothFactor: 1.5
-  }).addTo(yolKatmani);
+  }).addTo(yolKatmanlari[kategori]);
 }
 
 // /yollar zorunlu bounding box istiyor — Muğla/Bodrum bölgesini kapsayan kutu.
@@ -349,11 +362,11 @@ async function yollariGetir() {
   try {
     const yollar = await Api.yollar(YOL_BBOX);
     if (yollar.length === 0) throw new Error("Bu bölge için yol verisi boş döndü");
-    yolKatmani.clearLayers();
+    yolKatmanlariniTemizle();
     yollar.forEach(yolCiz);
   } catch (err) {
     console.warn("Yol verisine ulaşılamadı, örnek yollar kullanılıyor:", err.message);
-    yolKatmani.clearLayers();
+    yolKatmanlariniTemizle();
     mockYollar.forEach(yolCiz);
     Durum.hata("yollar", `Yol verisi alınamadı: ${err.message}. Örnek yollar gösteriliyor.`, yollariGetir);
   } finally {
@@ -415,10 +428,59 @@ const kritikAlanlar = L.layerGroup(); // Şimdilik boş / yakında
 // eklenmiyor — ilk açılışta sade bir görünüm için.
 riskNoktalari.addTo(map);
 
+// --- Harita lejantı ---
+// Her bölüm yalnızca ilgili katman haritadayken gösterilir. Yeni bir katman
+// eklendiğinde buraya bir bölüm eklemek yeterli.
+const lejantBolumleri = [
+  {
+    aktifMi: () => map.hasLayer(riskNoktalari),
+    html: () => `
+      <strong>Risk Seviyesi</strong>
+      <div class="lejant-satir"><span class="lejant-renk kritik"></span>Kritik (≥ %80)</div>
+      <div class="lejant-satir"><span class="lejant-renk yuksek"></span>Yüksek (%50–80)</div>
+      <div class="lejant-satir"><span class="lejant-renk orta"></span>Orta (%20–50)</div>
+      <div class="lejant-satir"><span class="lejant-renk dusuk"></span>Düşük (&lt; %20)</div>`
+  },
+  {
+    aktifMi: () => map.hasLayer(heatmapKatmani),
+    html: () => `
+      <strong>Risk Yoğunluğu</strong>
+      <div class="lejant-gradyan" style="background: linear-gradient(90deg, #3b82f6, #eab308, #f97316, #dc2626)"></div>
+      <div class="lejant-gradyan-etiket"><span>Düşük</span><span>Kritik</span></div>`
+  },
+  {
+    aktifMi: () => Object.values(yolKatmanlari).some(k => map.hasLayer(k)),
+    html: () => {
+      const satirlar = [
+        ["ana", "Ana yol"], ["tali", "Tali yol"], ["orman", "Orman yolu"]
+      ].filter(([tur]) => map.hasLayer(yolKatmanlari[tur]))
+        .map(([tur, ad]) => `<div class="lejant-satir"><span class="yol-cizgi ${tur}"></span>${ad}</div>`)
+        .join("");
+      return `<strong>Yollar</strong>${satirlar}`;
+    }
+  },
+  {
+    aktifMi: () => map.hasLayer(rotaKatmani),
+    html: () => `
+      <strong>Rota</strong>
+      <div class="lejant-satir"><span class="yol-cizgi" style="background:#38bdf8"></span>Önerilen rota</div>`
+  }
+];
+
+function lejantGuncelle() {
+  const kutu = document.getElementById("harita-lejant");
+  kutu.innerHTML = lejantBolumleri
+    .filter(b => b.aktifMi())
+    .map(b => `<div class="lejant-bolum">${b.html()}</div>`)
+    .join("");
+}
+
 // --- Katman checkbox'ları (artık filtre panelinin içinde) ---
 const katmanEslesme = {
   "risk-noktalari": riskNoktalari,
-  "yollar": yolKatmani,
+  "yol-ana": yolKatmanlari.ana,
+  "yol-tali": yolKatmanlari.tali,
+  "yol-orman": yolKatmanlari.orman,
   "heatmap": heatmapKatmani,
   "rota": rotaKatmani
 };
@@ -427,11 +489,12 @@ document.querySelectorAll('#filtre-paneli input[data-katman]').forEach((checkbox
   checkbox.addEventListener("change", () => {
     const katman = katmanEslesme[checkbox.dataset.katman];
     if (!katman) return;
-    if (checkbox.checked && checkbox.dataset.katman === "yollar" && !yollarYuklendi) {
+    if (checkbox.checked && checkbox.dataset.katman.startsWith("yol-") && !yollarYuklendi) {
       yollariGetir();
     }
     if (checkbox.checked) map.addLayer(katman);
     else map.removeLayer(katman);
+    lejantGuncelle();
   });
 });
 
@@ -735,3 +798,4 @@ dashboardToggle.addEventListener("click", () => {
 
 // --- Başlangıç: tüm sabitler tanımlandıktan sonra veriyi çek ---
 bolgeleriYukle();
+lejantGuncelle();

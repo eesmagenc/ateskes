@@ -74,11 +74,24 @@
                     <i data-lucide="map-pin" class="katman-icon katman-icon-kritik"></i>
                     Risk Noktaları
                 </label>
-                <label class="katman-satir">
-                    <input type="checkbox" data-katman="yollar">
+                <div class="katman-altbaslik">Yol Ağı</div>
+                <label class="katman-satir katman-alt">
+                    <input type="checkbox" data-katman="yol-ana">
                     <span class="katman-check"></span>
-                    <i data-lucide="route" class="katman-icon katman-icon-yol"></i>
-                    Yollar
+                    <span class="yol-cizgi ana" aria-hidden="true"></span>
+                    Ana Yollar
+                </label>
+                <label class="katman-satir katman-alt">
+                    <input type="checkbox" data-katman="yol-tali">
+                    <span class="katman-check"></span>
+                    <span class="yol-cizgi tali" aria-hidden="true"></span>
+                    Tali Yollar
+                </label>
+                <label class="katman-satir katman-alt">
+                    <input type="checkbox" data-katman="yol-orman">
+                    <span class="katman-check"></span>
+                    <span class="yol-cizgi orman" aria-hidden="true"></span>
+                    Orman Yolları
                 </label>
                 <label class="katman-satir">
                     <input type="checkbox" data-katman="heatmap">
@@ -140,6 +153,8 @@
         </aside>
 
         <div id="map"></div>
+
+        <div id="harita-lejant" class="harita-lejant" aria-label="Harita açıklaması"></div>
 
         <div id="durum-seridi" class="durum-seridi" hidden aria-live="polite"></div>
         <div id="yukleme-gostergesi" class="yukleme-gostergesi" hidden role="status">
