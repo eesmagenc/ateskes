@@ -1783,3 +1783,80 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
 .dash-model-seviyeler { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
 .dash-model-seviyeler li { display: flex; align-items: center; gap: 6px; }
 .dash-model-seviyeler strong { margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; }
+
+/* =========================================================
+   YAYILMA YÖNÜ OKLARI + HIZLI YAYILIM UYARISI
+   ========================================================= */
+.katman-icon-yayilma { color: #fbbf24; }
+
+.yayilma-oku {
+  overflow: visible;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
+  pointer-events: none;
+}
+.yayilma-oku.yayilma-hizli {
+  animation: yayilma-titresim 1.4s ease-in-out infinite;
+}
+@keyframes yayilma-titresim {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yayilma-oku.yayilma-hizli { animation: none; }
+}
+
+.lejant-ok {
+  position: relative;
+  height: 2.5px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+.lejant-ok::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: -3.5px;
+  border-left: 7px solid currentColor;
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+}
+
+.hizli-yayilim-uyari {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.hizli-yayilim-uyari:hover { background: rgba(239, 68, 68, 0.25); }
+.hizli-yayilim-uyari[hidden] { display: none; }
+.hizli-yayilim-uyari strong { color: #fff; }
+.hizli-yayilim-uyari .btn-inline-icon { width: 14px; height: 14px; }
+
+.yayilma-yonu-alt {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: #fbbf24;
+}
+
+.hizli-rozet {
+  display: inline-block;
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff;
+  background: rgba(239, 68, 68, 0.75);
+  border-radius: 999px;
+  padding: 2px 8px;
+}

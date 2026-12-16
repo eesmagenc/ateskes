@@ -27,6 +27,11 @@
         <div id="stat-serit">
             <span>Toplam Bölge: <strong id="stat-toplam">-</strong></span>
             <span><span class="pulse-dot"></span> Kritik Riskli: <strong id="stat-kritik">-</strong></span>
+            <button type="button" id="hizli-yayilim-uyari" class="hizli-yayilim-uyari" hidden
+                title="Hızlı yayılan bölgeleri haritada göster">
+                <i data-lucide="wind" class="btn-inline-icon"></i>
+                Hızlı yayılım: <strong id="stat-hizli">0</strong>
+            </button>
         </div>
         <button id="dashboard-toggle" aria-label="Özet Panel">
             <i data-lucide="bar-chart-3" class="btn-inline-icon"></i>
@@ -129,6 +134,12 @@
                     <span class="katman-check"></span>
                     <span class="yol-cizgi orman" aria-hidden="true"></span>
                     Orman Yolları
+                </label>
+                <label class="katman-satir">
+                    <input type="checkbox" data-katman="yayilma" checked>
+                    <span class="katman-check"></span>
+                    <i data-lucide="move-up-right" class="katman-icon katman-icon-yayilma"></i>
+                    Yayılma Yönü
                 </label>
                 <label class="katman-satir">
                     <input type="checkbox" data-katman="model">

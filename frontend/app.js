@@ -57,10 +57,20 @@ function bolgeAdi(bolge) {
   return bolge.bolge_id || "İsimsiz bölge";
 }
 
+const YON_KISALTMA = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"];
+
+function yonKisaltma(derece) {
+  return YON_KISALTMA[Math.round((((derece % 360) + 360) % 360) / 45) % 8];
+}
+
+// yangin_yonu_derece meteorolojik kuraldır: rüzgarın GELDİĞİ yön.
+// Yangın rüzgarın GİTTİĞİ yöne yayılır (hesaplamalar.ruzgar_egime_uyumlu_mu ile aynı).
+function yayilmaYonu(ruzgarGeldigiDerece) {
+  return (ruzgarGeldigiDerece + 180) % 360;
+}
+
 function ruzgarYonuMetni(derece) {
-  const yonler = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"];
-  const index = Math.round(derece / 45) % 8;
-  return `${yonler[index]} (${derece}°)`;
+  return `${yonKisaltma(derece)}'den (${Math.round(derece)}°)`;
 }
 
 function yayilmaHiziMetni(hiz) {
@@ -173,6 +183,7 @@ function bolgeleriHaritayaYukle(bolgeler) {
   heatmapKatmani.setLatLngs(heatPuanlari);
 
   statSeridiniGuncelle();
+  hizliYayilimUyarisiniGuncelle();
   filtreSayilariniGuncelle();
 
   setTimeout(() => {
@@ -469,6 +480,69 @@ document.getElementById("model-orta-ustu").addEventListener("change", (e) => {
   lejantGuncelle();
 });
 
+// --- Yayılma yönü okları ---
+// Her görünen (kümelenmemiş) bölge için yangının yayılacağı yöne bir ok.
+// Okun uzunluğu ve rengi yayılma hızını gösterir; hızlı yayılım titreşir.
+const yayilmaKatmani = L.layerGroup();
+const YAYILMA_STILI = {
+  yavas: { uzunluk: 22, renk: "#94a3b8", etiket: "Yavaş" },
+  orta: { uzunluk: 32, renk: "#fbbf24", etiket: "Orta" },
+  hizli: { uzunluk: 44, renk: "#ef4444", etiket: "Hızlı" }
+};
+
+function yayilmaOku(ozellikler) {
+  const stil = YAYILMA_STILI[ozellikler.yayilma_hizi] || YAYILMA_STILI.orta;
+  const yon = yayilmaYonu(ozellikler.yangin_yonu_derece);
+  const boyut = stil.uzunluk * 2 + 12; // ok merkezden dışarı çıkar
+  const m = boyut / 2;
+  return L.marker([ozellikler.lat, ozellikler.lon], {
+    interactive: false,
+    keyboard: false,
+    zIndexOffset: -500,
+    icon: L.divIcon({
+      className: "",
+      iconSize: [boyut, boyut],
+      iconAnchor: [m, m],
+      html: `
+        <svg class="yayilma-oku yayilma-${ozellikler.yayilma_hizi || "orta"}" width="${boyut}" height="${boyut}"
+             viewBox="0 0 ${boyut} ${boyut}" style="transform: rotate(${yon}deg)" aria-hidden="true">
+          <line x1="${m}" y1="${m - 9}" x2="${m}" y2="${m - stil.uzunluk + 6}" stroke="${stil.renk}" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M ${m - 6} ${m - stil.uzunluk + 8} L ${m} ${m - stil.uzunluk} L ${m + 6} ${m - stil.uzunluk + 8} Z" fill="${stil.renk}"/>
+        </svg>`
+    })
+  });
+}
+
+function yayilmaOklariniCiz() {
+  yayilmaKatmani.clearLayers();
+  if (!map.hasLayer(clusterGrup)) return;
+  tumMarkerlar.forEach(({ marker, ozellikler }) => {
+    if (ozellikler.yangin_yonu_derece == null) return;
+    if (!clusterGrup.hasLayer(marker)) return;                    // filtrelenmiş
+    if (clusterGrup.getVisibleParent(marker) !== marker) return;  // kümenin içinde
+    yayilmaOku(ozellikler).addTo(yayilmaKatmani);
+  });
+}
+
+clusterGrup.on("animationend", yayilmaOklariniCiz);
+map.on("zoomend", yayilmaOklariniCiz);
+clusterGrup.on("add remove", yayilmaOklariniCiz);
+
+// Header'daki "Hızlı yayılım" uyarısı: tıklanınca o bölgelere yakınlaşır
+function hizliYayilimUyarisiniGuncelle() {
+  const hizlilar = tumMarkerlar.filter(({ ozellikler }) => ozellikler.yayilma_hizi === "hizli");
+  const buton = document.getElementById("hizli-yayilim-uyari");
+  document.getElementById("stat-hizli").textContent = hizlilar.length;
+  buton.hidden = hizlilar.length === 0;
+}
+
+document.getElementById("hizli-yayilim-uyari").addEventListener("click", () => {
+  const hizlilar = tumMarkerlar.filter(({ ozellikler }) => ozellikler.yayilma_hizi === "hizli");
+  if (!hizlilar.length) return;
+  const sinir = L.latLngBounds(hizlilar.map(({ marker }) => marker.getLatLng()));
+  map.fitBounds(sinir.pad(0.4), { maxZoom: 12 });
+});
+
 // --- Katman Grupları ve Haritaya Başlangıçta Ekleme ---
 const riskNoktalari = clusterGrup; 
 const kritikAlanlar = L.layerGroup(); // Şimdilik boş / yakında
@@ -477,6 +551,7 @@ const kritikAlanlar = L.layerGroup(); // Şimdilik boş / yakında
 // kullanıcı Katmanlar panelinden manuel açana kadar haritaya
 // eklenmiyor — ilk açılışta sade bir görünüm için.
 riskNoktalari.addTo(map);
+yayilmaKatmani.addTo(map);
 
 // --- Harita lejantı ---
 // Her bölüm yalnızca ilgili katman haritadayken gösterilir. Yeni bir katman
@@ -497,6 +572,13 @@ const lejantBolumleri = [
       <strong>Risk Yoğunluğu</strong>
       <div class="lejant-gradyan" style="background: linear-gradient(90deg, #3b82f6, #eab308, #f97316, #dc2626)"></div>
       <div class="lejant-gradyan-etiket"><span>Düşük</span><span>Kritik</span></div>`
+  },
+  {
+    aktifMi: () => map.hasLayer(yayilmaKatmani),
+    html: () => `
+      <strong>Yayılma Yönü ve Hızı</strong>
+      ${Object.values(YAYILMA_STILI).map(s => `<div class="lejant-satir"><span class="lejant-ok" style="width:${Math.round(s.uzunluk / 2)}px; background:${s.renk}; color:${s.renk}"></span>${s.etiket}</div>`).join("")}
+      <div class="lejant-not">Ok, rüzgarın ittiği yönü gösterir</div>`
   },
   {
     aktifMi: () => map.hasLayer(modelRiski.katman),
@@ -544,6 +626,7 @@ const katmanEslesme = {
   "yol-orman": yolKatmanlari.orman,
   "heatmap": heatmapKatmani,
   "egim": egimKatmani,
+  "yayilma": yayilmaKatmani,
   "model": modelRiski.katman,
   "rota": rotaKatmani
 };
@@ -660,6 +743,7 @@ function filtreleriUygula() {
     : `${tumMarkerlar.length} bölgeden ${gecenler.length} tanesi gösteriliyor.`;
 
   filtreSayilariniGuncelle();
+  yayilmaOklariniCiz();
 }
 
 function filtreleriSifirla() {
@@ -727,7 +811,8 @@ function popupIcerigi(bolge, kategori) {
           <i data-lucide="compass" class="saha-icon"></i>
           <span class="saha-value">${bolge.yangin_yonu_derece != null ? ruzgarYonuMetni(bolge.yangin_yonu_derece) : '—'}</span>
         </div>
-        <span class="saha-label">Rüzgar Yönü</span>
+        <span class="saha-label">Rüzgar (geldiği yön)</span>
+        ${bolge.yangin_yonu_derece != null ? `<span class="yayilma-yonu-alt">Yayılma → ${yonKisaltma(yayilmaYonu(bolge.yangin_yonu_derece))}</span>` : ''}
       </div>
       <div class="saha-item">
         <div class="saha-ust">
@@ -764,6 +849,7 @@ function popupIcerigi(bolge, kategori) {
   </div>
   <span class="risk-badge">${riskMetni[kategori]}${riskYuzde == null ? '' : ` · %${riskYuzde}`}</span>
   <p class="popup-subtitle">${altBaslikMetni[kategori]}</p>
+  ${bolge.yayilma_hizi === 'hizli' ? '<span class="hizli-rozet">⚠ Hızlı yayılım</span>' : ''}
 </div>
 
       <div class="popup-body">
