@@ -562,7 +562,40 @@ async function senaryoSec(id) {
   }
 }
 
+// --- Dashboard: tahliye öncelik tablosu (seçili senaryo) ---
+function dashboardTahliyeGuncelle() {
+  const kutu = document.getElementById("dash-tahliye");
+  const aktif = senaryo.aktif();
+  if (!aktif) {
+    kutu.innerHTML = '<p class="dash-model-not">Bir pilot senaryo seçildiğinde tahliye öncelik sırası burada görünür (Senaryolar).</p>';
+    return;
+  }
+  const ilk = aktif.ozet.kritikler.filter(k => k.durum !== "IZLE").slice(0, 6);
+  const sayim = aktif.ozet.sayim;
+  kutu.innerHTML = `
+    <div class="dash-model-alt">${htmlKacis(aktif.baslik.split(" — ")[0])} · ${sayim.ACIL} acil, ${sayim.HAZIRLIK} hazırlık</div>
+    <table class="rota-tablo tahliye-tablo">
+      <thead><tr><th scope="col">#</th><th scope="col" style="text-align:left">Alan</th><th scope="col">Durum</th><th scope="col">Pay</th></tr></thead>
+      <tbody>${ilk.map(k => {
+        const d = Senaryo.DURUM[k.durum];
+        return `<tr data-sira="${k.sira}" tabindex="0">
+          <td>${k.sira}</td>
+          <th scope="row">${htmlKacis(Senaryo.alanAdi(k))}</th>
+          <td><span class="durum-rozet" style="background:${d.renk}">${d.etiket}</span></td>
+          <td class="${(k.guvenlik_payi_dk ?? 0) < 0 ? "negatif" : ""}">${Senaryo.dk(k.guvenlik_payi_dk)}</td>
+        </tr>`;
+      }).join("") || '<tr><td colspan="4">Acil veya hazırlık gerektiren alan yok.</td></tr>'}</tbody>
+    </table>
+    <p class="dash-model-not">Pay: yangın varmadan önce hazırlık + tahliye sonrası kalan süre.</p>`;
+  kutu.querySelectorAll("tr[data-sira]").forEach(tr => {
+    const git = () => senaryo.kritikAlanaGit(+tr.dataset.sira);
+    tr.addEventListener("click", git);
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") git(); });
+  });
+}
+
 function senaryoDegisti(aktif) {
+  tahliyeListesiTumu = false;
   // Planlanan rota senaryoya bağlı — senaryo değişince sıfırla, "Rotalar" katmanıyla birlikte görünsün
   rotaPlanlama.temizle();
   if (aktif) senaryo.katmanlar.rotalar.addLayer(rotaPlanlama.katman);
@@ -571,6 +604,7 @@ function senaryoDegisti(aktif) {
   senaryoDetayiniCiz(aktif);
   rotaPlanlama.arayuzGuncelle();
   rotaPlanlama.mudahaleNedeniniGoster(aktif);
+  dashboardTahliyeGuncelle();
   lejantGuncelle();
 }
 
@@ -614,7 +648,56 @@ function senaryoDetayiniCiz(aktif) {
       <h4>Kritik alanlar</h4>
       <div class="durum-cipleri">${sayimHtml}</div>
     </div>
-    ${mudahaleHtml}`;
+    ${mudahaleHtml}
+    <div class="senaryo-bolum">
+      <h4>Tahliye öncelik sırası</h4>
+      <div class="tahliye-filtre" role="group" aria-label="Haritada gösterilen durumlar">
+        ${Object.entries(Senaryo.DURUM).map(([k, d]) => `
+          <label class="filtre-cip"><input type="checkbox" data-tahliye-durum="${k}" ${senaryo.gorunenDurumlar().has(k) ? "checked" : ""}><span style="--durum-renk:${d.renk}">${d.etiket}</span></label>`).join("")}
+      </div>
+      <ol class="tahliye-liste" id="tahliye-liste"></ol>
+    </div>`;
+
+  kutu.querySelectorAll("[data-tahliye-durum]").forEach(cb => cb.addEventListener("change", () => {
+    const secili = [...kutu.querySelectorAll("[data-tahliye-durum]:checked")].map(c => c.dataset.tahliyeDurum);
+    senaryo.durumlariGoster(secili);
+    tahliyeListesiniCiz(aktif);
+  }));
+  tahliyeListesiniCiz(aktif);
+}
+
+// Kritik alanlar tahliye sırasıyla; haritada gizlenen durumlar listede de gizlenir.
+// İlk 12 gösterilir, gerisi "Tümünü göster" ile açılır.
+const TAHLIYE_LISTE_ILK = 12;
+let tahliyeListesiTumu = false;
+
+function tahliyeListesiniCiz(aktif) {
+  const liste = document.getElementById("tahliye-liste");
+  if (!liste || !aktif) return;
+  const durumlar = senaryo.gorunenDurumlar();
+  const kayitlar = aktif.ozet.kritikler.filter(k => durumlar.has(k.durum));
+  const gosterilen = tahliyeListesiTumu ? kayitlar : kayitlar.slice(0, TAHLIYE_LISTE_ILK);
+  liste.innerHTML = gosterilen.map(k => {
+    const d = Senaryo.DURUM[k.durum] || Senaryo.DURUM.IZLE;
+    const pay = k.guvenlik_payi_dk;
+    return `
+      <li>
+        <button type="button" data-sira="${k.sira}">
+          <span class="tahliye-sira">${k.sira}</span>
+          <span class="tahliye-nokta" style="background:${d.renk}" title="${d.etiket}"></span>
+          <span class="tahliye-ad">${htmlKacis(Senaryo.alanAdi(k))}<small>${htmlKacis(Senaryo.TIP_ADI[k.tip] || k.tip || "")} · varış ~${Senaryo.dk(k.yangin_varis_dk)}</small></span>
+          <span class="tahliye-pay${pay != null && pay < 0 ? " negatif" : ""}" title="Güvenlik payı">${Senaryo.dk(pay)}</span>
+        </button>
+      </li>`;
+  }).join("") || '<li class="tahliye-bos">Seçili durumda alan yok.</li>';
+  if (kayitlar.length > TAHLIYE_LISTE_ILK) {
+    liste.insertAdjacentHTML("beforeend", `<li class="tahliye-tumu"><button type="button" id="tahliye-tumu">${tahliyeListesiTumu ? "Daha az göster" : `Tümünü göster (${kayitlar.length})`}</button></li>`);
+    document.getElementById("tahliye-tumu").addEventListener("click", () => {
+      tahliyeListesiTumu = !tahliyeListesiTumu;
+      tahliyeListesiniCiz(aktif);
+    });
+  }
+  liste.querySelectorAll("[data-sira]").forEach(b => b.addEventListener("click", () => senaryo.kritikAlanaGit(+b.dataset.sira)));
 }
 
 senaryoToggle.addEventListener("click", () => senaryoPaneliniAc(!senaryoPaneli.classList.contains("acik")));
@@ -1170,6 +1253,7 @@ dashboardToggle.addEventListener("click", () => {
   if (dashboardPaneli.classList.contains("acik")) senaryoPaneliniAc(false);
   istatistikleriGetir();
   dashboardModelGuncelle();
+  dashboardTahliyeGuncelle();
   lucide.createIcons();
 });
 

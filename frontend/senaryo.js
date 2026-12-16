@@ -70,7 +70,9 @@ const Senaryo = (() => {
       kritik: L.layerGroup(),    // kritik alanlar
       rotalar: L.layerGroup()    // müdahale / reddedilen / tahliye rotaları
     };
-    const kritikMarkerlari = new Map(); // sira -> circleMarker (listeden tıklama için)
+    const kritikMarkerlari = new Map(); // sira -> { marker, durum } (listeden tıklama ve filtre için)
+    const tahliyeRotalari = [];         // { katman, bas: LatLng } — popup açılınca ilgili rota vurgulanır
+    let gorunenDurumlar = new Set(Object.keys(DURUM));
     let liste = null;
     let pilotBilgi = null;
     let aktif = null; // { id, baslik, beklenen, geojson, ozet }
@@ -137,11 +139,14 @@ const Senaryo = (() => {
           <strong>${kacis(alanAdi(p))}</strong>
           <span class="senaryo-popup-tip">${kacis(TIP_ADI[p.tip] || p.tip || "")}</span>
           <dl>
+            <dt>Öncelik (${kacis(TIP_ADI[p.tip] || p.tip || "alan")})</dt><dd>%${Math.round((p.oncelik ?? 0) * 100)}</dd>
+            <dt>Yangın tehdidi</dt><dd>%${Math.round((p.tehdit ?? 0) * 100)}</dd>
             <dt>Yangının varışı</dt><dd>~${dk(p.yangin_varis_dk)}</dd>
             <dt>Hazırlık + tahliye</dt><dd>${dk(p.hazirlik_dk)} + ${dk(p.tahliye_dk)}</dd>
             <dt>Güvenlik payı</dt><dd class="${(p.guvenlik_payi_dk ?? 0) < 0 ? "negatif" : ""}">${dk(p.guvenlik_payi_dk)}</dd>
             <dt>Kötü durumda</dt><dd class="${(p.guvenlik_payi_kotu_dk ?? 0) < 0 ? "negatif" : ""}">${dk(p.guvenlik_payi_kotu_dk)}</dd>
             <dt>Tahliye skoru</dt><dd>%${Math.round((p.tahliye_skoru ?? 0) * 100)}</dd>
+            ${p.rota_uzunluk_km != null ? `<dt>Toplanma alanına</dt><dd>${p.rota_uzunluk_km} km</dd>` : ""}
           </dl>
           ${p.aciklama ? `<p>${kacis(p.aciklama)}</p>` : ""}
           <button type="button" class="rota-buraya" data-lat="${p.lat}" data-lon="${p.lon}" data-ad="${kacis(alanAdi(p))}">Buraya rota çiz</button>
@@ -151,6 +156,7 @@ const Senaryo = (() => {
     function ciz(geojson) {
       Object.values(katmanlar).forEach(k => k.clearLayers());
       kritikMarkerlari.clear();
+      tahliyeRotalari.length = 0;
 
       // Önce alanlar (altta), sonra rotalar, en üstte noktalar
       const sirali = [...geojson.features].sort((a, b) => {
@@ -184,8 +190,10 @@ const Senaryo = (() => {
             const m = L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {
               radius: d.yaricap, color: "#111", weight: 1, fillColor: d.renk, fillOpacity: 0.95
             }).bindPopup(kritikPopup(p), { className: "senaryo-popup-kap", maxWidth: 260 });
-            m.addTo(katmanlar.kritik);
-            if (p.sira != null) kritikMarkerlari.set(p.sira, m);
+            if (gorunenDurumlar.has(p.durum)) m.addTo(katmanlar.kritik);
+            if (p.sira != null) kritikMarkerlari.set(p.sira, { marker: m, durum: p.durum });
+            m.on("popupopen", () => tahliyeRotasiniVurgula(m.getLatLng(), true));
+            m.on("popupclose", () => tahliyeRotasiniVurgula(m.getLatLng(), false));
             break;
           }
           case "rota_mudahale":
@@ -199,13 +207,17 @@ const Senaryo = (() => {
                 : `Reddedilen en kısa rota · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`;
             L.geoJSON(tek, { style: { color: "#0b1220", weight: s.kalinlik + 2.5, opacity: 0.55 }, interactive: false })
               .addTo(katmanlar.rotalar);
-            L.geoJSON(tek, {
+            const cizgi = L.geoJSON(tek, {
               style: {
                 color: s.renk, weight: s.kalinlik, opacity: 0.95, dashArray: s.kesikli || null,
                 className: p.katman === "rota_mudahale" ? "rota-akis-cizgisi" : ""
               }
             }).bindTooltip(ipucu, { sticky: true, className: "senaryo-tooltip" })
               .addTo(katmanlar.rotalar);
+            if (p.katman === "rota_tahliye") {
+              const ilk = f.geometry.coordinates[0];
+              tahliyeRotalari.push({ katman: cizgi, bas: L.latLng(ilk[1], ilk[0]) });
+            }
             break;
           }
         }
@@ -218,6 +230,28 @@ const Senaryo = (() => {
           icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="senaryo-itfaiye" aria-hidden="true">🚒</div>' })
         }).bindTooltip(kacis(i.isim), { direction: "top", className: "senaryo-tooltip", offset: [0, -8] })
           .addTo(katmanlar.yayilim);
+      });
+    }
+
+    // Tahliye rotası kritik alandan başlar; popup'ı açılan alana en yakın başlangıçlı rota vurgulanır
+    function tahliyeRotasiniVurgula(latlng, vurgula) {
+      let en = null, enMesafe = 800; // m
+      tahliyeRotalari.forEach(r => {
+        const d = map.distance(latlng, r.bas);
+        if (d < enMesafe) { en = r; enMesafe = d; }
+      });
+      if (!en) return;
+      en.katman.setStyle(vurgula
+        ? { weight: 5, opacity: 1, dashArray: null }
+        : { weight: ROTA_STILI.rota_tahliye.kalinlik, opacity: 0.95, dashArray: ROTA_STILI.rota_tahliye.kesikli });
+      if (vurgula) en.katman.bringToFront();
+    }
+
+    function durumlariGoster(durumlar) {
+      gorunenDurumlar = new Set(durumlar);
+      kritikMarkerlari.forEach(({ marker, durum }) => {
+        if (gorunenDurumlar.has(durum)) katmanlar.kritik.addLayer(marker);
+        else katmanlar.kritik.removeLayer(marker);
       });
     }
 
@@ -240,8 +274,10 @@ const Senaryo = (() => {
     }
 
     function kritikAlanaGit(sira) {
-      const m = kritikMarkerlari.get(sira);
-      if (!m) return;
+      const kayit = kritikMarkerlari.get(sira);
+      if (!kayit) return;
+      const m = kayit.marker;
+      if (!katmanlar.kritik.hasLayer(m)) katmanlar.kritik.addLayer(m); // filtreyle gizlenmişse göster
       if (!map.hasLayer(katmanlar.kritik)) map.addLayer(katmanlar.kritik);
       map.setView(m.getLatLng(), Math.max(map.getZoom(), 14));
       m.openPopup();
@@ -254,6 +290,8 @@ const Senaryo = (() => {
       sec,
       kapat,
       kritikAlanaGit,
+      durumlariGoster,
+      gorunenDurumlar: () => new Set(gorunenDurumlar),
       aktif: () => aktif,
       lejantHtml() {
         return `
