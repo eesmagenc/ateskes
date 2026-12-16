@@ -400,6 +400,7 @@ egimKatmani.on("tileerror", () => {
 // yüksekliği ve eğimi gösterilir.
 map.on("click", async (e) => {
   if (!map.hasLayer(egimKatmani)) return;
+  if (rotaPlanlama.seciliyorMu()) return; // tıklama rota noktası seçimi için
   const popup = L.popup({ className: "arazi-popup", maxWidth: 220 })
     .setLatLng(e.latlng)
     .setContent('<div class="arazi-okuma">Arazi bilgisi okunuyor…</div>')
@@ -502,6 +503,7 @@ document.getElementById("hizli-yayilim-uyari").addEventListener("click", () => {
 const senaryoPaneli = document.getElementById("senaryo-paneli");
 const senaryoToggle = document.getElementById("senaryo-toggle");
 const senaryo = Senaryo.olustur(map, { degisince: senaryoDegisti });
+const rotaPlanlama = RotaPlanlama.olustur(map, senaryo);
 
 function senaryoKatmanlariniGoster(goster) {
   [["senaryo-yayilim", senaryo.katmanlar.yayilim], ["kritik-alanlar", senaryo.katmanlar.kritik], ["senaryo-rotalar", senaryo.katmanlar.rotalar]]
@@ -561,9 +563,14 @@ async function senaryoSec(id) {
 }
 
 function senaryoDegisti(aktif) {
+  // Planlanan rota senaryoya bağlı — senaryo değişince sıfırla, "Rotalar" katmanıyla birlikte görünsün
+  rotaPlanlama.temizle();
+  if (aktif) senaryo.katmanlar.rotalar.addLayer(rotaPlanlama.katman);
   senaryoKatmanlariniGoster(!!aktif);
   senaryoSecicisiniCiz();
   senaryoDetayiniCiz(aktif);
+  rotaPlanlama.arayuzGuncelle();
+  rotaPlanlama.mudahaleNedeniniGoster(aktif);
   lejantGuncelle();
 }
 
@@ -674,7 +681,9 @@ const lejantBolumleri = [
   },
   {
     aktifMi: () => !!senaryo.aktif() && Object.values(senaryo.katmanlar).some(k => map.hasLayer(k)),
-    html: () => senaryo.lejantHtml()
+    html: () => senaryo.lejantHtml() + (rotaPlanlama.katman.getLayers().length > 2
+      ? '<div class="lejant-satir"><span class="yol-cizgi" style="background:#c084fc"></span>Planlanan rota (A → B)</div>'
+      : "")
   }
 ];
 
@@ -957,6 +966,14 @@ map.on('popupopen', (e) => {
   lucide.createIcons();
   demEgiminiDoldur(e.popup.getElement());
   modelDegerlendirmesiniDoldur(e.popup.getElement());
+  const buraya = e.popup.getElement()?.querySelector(".rota-buraya");
+  if (buraya) {
+    buraya.addEventListener("click", () => {
+      map.closePopup();
+      senaryoPaneliniAc(true);
+      rotaPlanlama.hedefAyarla(+buraya.dataset.lat, +buraya.dataset.lon, buraya.dataset.ad);
+    });
+  }
 });
 
 // Popup'taki "Model Değerlendirmesi" — /risk (model_v1, kapsam dışıysa kural

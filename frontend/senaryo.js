@@ -144,6 +144,7 @@ const Senaryo = (() => {
             <dt>Tahliye skoru</dt><dd>%${Math.round((p.tahliye_skoru ?? 0) * 100)}</dd>
           </dl>
           ${p.aciklama ? `<p>${kacis(p.aciklama)}</p>` : ""}
+          <button type="button" class="rota-buraya" data-lat="${p.lat}" data-lon="${p.lon}" data-ad="${kacis(alanAdi(p))}">Buraya rota çiz</button>
         </div>`;
     }
 

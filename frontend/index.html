@@ -248,6 +248,31 @@
             <p class="senaryo-giris">Sultan'ın tekrarlanabilir demo senaryoları: yangın, tahmini yayılım, tahliye önceliği ve eğime/yangına duyarlı rota.</p>
             <div id="senaryo-secici" class="senaryo-secici" role="radiogroup" aria-label="Senaryo seç"></div>
             <div id="senaryo-detay" class="senaryo-detay"></div>
+
+            <section id="rota-planla" class="senaryo-bolum rota-planla" hidden>
+                <h4>Rota planla</h4>
+                <p id="rota-dinamik-not" class="rota-bilgi" hidden>Dinamik senaryoda rota planlama backend tarafından desteklenmiyor; diğer senaryolardan birini seçin.</p>
+                <div id="rota-kontroller">
+                    <p class="rota-bilgi">Seçili senaryonun yangın koşullarında, yangına ve eğime duyarlı rota. Kritik alan popup'ından "Buraya rota çiz" de kullanılabilir.</p>
+                    <div class="rota-noktalar">
+                        <button type="button" id="rota-bas-sec" class="rota-nokta-buton" aria-pressed="false">
+                            <span class="rota-nokta-isaret bas">A</span><span id="rota-bas-metin">Başlangıç seç</span>
+                        </button>
+                        <button type="button" id="rota-hedef-sec" class="rota-nokta-buton" aria-pressed="false">
+                            <span class="rota-nokta-isaret hedef">B</span><span id="rota-hedef-metin">Hedef seç</span>
+                        </button>
+                    </div>
+                    <div class="segment rota-profil" role="radiogroup" aria-label="Araç profili">
+                        <label><input type="radio" name="rota-profil" value="itfaiye" checked><span>İtfaiye aracı</span></label>
+                        <label><input type="radio" name="rota-profil" value="tahliye"><span>Tahliye (binek)</span></label>
+                    </div>
+                    <div class="rota-eylemler">
+                        <button type="button" id="rota-hesapla" class="durum-buton" disabled>Rotayı hesapla</button>
+                        <button type="button" id="rota-temizle" class="senaryo-temizle">Temizle</button>
+                    </div>
+                    <div id="rota-sonuc" aria-live="polite"></div>
+                </div>
+            </section>
         </aside>
 
         <div id="map"></div>
@@ -271,6 +296,7 @@
     <script src="arazi.js"></script>
     <script src="model.js"></script>
     <script src="senaryo.js"></script>
+    <script src="rota.js"></script>
     <script src="mockData.js"></script>
     <script src="app.js"></script>
 </body>
