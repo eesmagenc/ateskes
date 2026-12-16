@@ -23,6 +23,7 @@
     <header>
         <button id="filtre-toggle" aria-label="Filtreler">☰</button>
         <h1>AteşKes</h1>
+        <span id="veri-rozeti" class="veri-rozeti" hidden title="Canlı veriye ulaşılamadı, örnek veri gösteriliyor">Örnek veri</span>
         <div id="stat-serit">
             <span>Toplam Bölge: <strong id="stat-toplam">-</strong></span>
             <span><span class="pulse-dot"></span> Kritik Riskli: <strong id="stat-kritik">-</strong></span>
@@ -139,6 +140,12 @@
         </aside>
 
         <div id="map"></div>
+
+        <div id="durum-seridi" class="durum-seridi" hidden aria-live="polite"></div>
+        <div id="yukleme-gostergesi" class="yukleme-gostergesi" hidden role="status">
+            <span class="yukleme-spinner" aria-hidden="true"></span>
+            <span class="yukleme-metin">Yükleniyor…</span>
+        </div>
     </div>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -146,6 +153,8 @@
     <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <script src="config.js"></script>
+    <script src="api.js"></script>
+    <script src="durum.js"></script>
     <script src="mockData.js"></script>
     <script src="app.js"></script>
 </body>

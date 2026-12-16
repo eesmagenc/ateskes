@@ -43,6 +43,24 @@ function riskBoyutu(kategori) {
 }
 
 
+// Backend'den gelen metinler (OSM isimleri vb.) HTML'e basılmadan önce kaçırılır.
+function htmlKacis(metin) {
+  return String(metin ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+// Gerçek FIRMS noktalarının adı yok, kimlikleri "nokta_36.85_28.27" gibi.
+// Kullanıcıya bunun yerine okunabilir bir etiket göster.
+function bolgeAdi(bolge) {
+  if (bolge.ad) return bolge.ad;
+  const eslesme = /^nokta_(-?[\d.]+)_(-?[\d.]+)$/.exec(bolge.bolge_id || "");
+  if (eslesme) {
+    return `Yangın noktası (${(+eslesme[1]).toFixed(3)}, ${(+eslesme[2]).toFixed(3)})`;
+  }
+  return bolge.bolge_id || "İsimsiz bölge";
+}
+
 function ruzgarYonuMetni(derece) {
   const yonler = ["K", "KD", "D", "GD", "G", "GB", "B", "KB"];
   const index = Math.round(derece / 45) % 8;
@@ -182,23 +200,44 @@ function statSeridiniGuncelle() {
 }
 
 
-fetch(BACKEND_URL)
-  .then(r => {
-    if (!r.ok) throw new Error(`Backend ${r.status} döndü`);
-    return r.json();
-  })
-  .then(veri => {
-    console.log(" Gerçek backend verisi kullanılıyor:", BACKEND_URL);
-    // /bolgeler {toplam_nokta, veri: [...]} döndürüyor; dizi beklenen yere doğrudan nesne gidince
-    // .map hatası sessizce mock veriye düşürüyordu.
-    bolgeleriHaritayaYukle(Array.isArray(veri) ? veri : (veri.veri || []));
-  })
-  .catch(err => {
-    console.warn(" Backend'e ulaşılamadı, mock veri kullanılıyor:", err.message);
+// "canli" | "ornek" — örnek veri gösterilirken header'daki rozet açılır,
+// istatistik paneli de bu bilgiye göre etiketlenir.
+let veriKaynagi = null;
 
+function veriKaynaginiAyarla(kaynak) {
+  veriKaynagi = kaynak;
+  document.getElementById("veri-rozeti").hidden = kaynak !== "ornek";
+}
+
+// Tekrar dene / yeniden yükleme için haritadaki eski bölgeleri temizle
+function bolgeleriTemizle() {
+  clusterGrup.clearLayers();
+  tumMarkerlar.length = 0;
+  heatmapKatmani.setLatLngs([]);
+}
+
+async function bolgeleriYukle() {
+  Durum.kapat("bolgeler");
+  Durum.yuklemeBasla("bolgeler", "Yangın noktaları yükleniyor…");
+  try {
+    const bolgeler = await Api.bolgeler();
+    bolgeleriTemizle();
+    veriKaynaginiAyarla("canli");
+    bolgeleriHaritayaYukle(bolgeler);
+    if (bolgeler.length === 0) {
+      Durum.bilgi("bolgeler", "Şu an izlenen bölgede aktif yangın noktası yok.");
+    }
+  } catch (err) {
+    console.warn("Bölge verisine ulaşılamadı, örnek veri kullanılıyor:", err.message);
+    bolgeleriTemizle();
     mockBolgeler.forEach(bolgeEkVerileriniUret);
+    veriKaynaginiAyarla("ornek");
     bolgeleriHaritayaYukle(mockBolgeler);
-  });
+    Durum.hata("bolgeler", `Canlı veri alınamadı: ${err.message}. Örnek veri gösteriliyor.`, bolgeleriYukle);
+  } finally {
+    Durum.yuklemeBitti("bolgeler");
+  }
+}
 // --- Isı Haritası (Güncellenmiş renk geçişleri) ---
 const heatmapKatmani = L.heatLayer([], {
   radius: 50,
@@ -296,39 +335,31 @@ function yolCiz(yol) {
   }).addTo(yolKatmani);
 }
 
-function yollariGetir() {
-  // /yollar zorunlu bounding box parametreleri istiyor (min_lat, min_lon,
-  // max_lat, max_lon) — Muğla/Bodrum bölgesini kapsayan bir kutu veriyoruz.
-  const yolUrl = BACKEND_URL.replace("/bolgeler", "/yollar") +
-    "?min_lat=36.60&min_lon=27.30&max_lat=37.35&max_lon=29.15&egim_ekle=false";
+// /yollar zorunlu bounding box istiyor — Muğla/Bodrum bölgesini kapsayan kutu.
+const YOL_BBOX = { minLat: 36.60, minLon: 27.30, maxLat: 37.35, maxLon: 29.15 };
 
-  fetch(yolUrl)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Backend ${r.status} döndü`);
-      return r.json();
-    })
-    .then((yanit) => {
-      console.log("Gerçek yol verisi kullanılıyor:", yolUrl);
-      // Gerçek şekil: { toplam_yol, veri: [{ koordinatlar, tip, egim_derece }] }
-      // "tip" alanının gerçek değerlerini (ana/orman mi, başka bir
-      // sınıflandırma mı) Esma'dan teyit almadan kesin eşleştiremiyoruz,
-      // şimdilik "ana" dışındaki her şeyi "orman" sayıyoruz.
-      const gercekYollar = (yanit.veri || []).map((yol) => ({
-        koordinatlar: yol.koordinatlar,
-        tip: yol.tip
-      }));
-      if (gercekYollar.length === 0) {
-        throw new Error("Yol verisi boş döndü");
-      }
-      gercekYollar.forEach(yolCiz);
-    })
-    .catch((err) => {
-      console.warn("Yol verisine ulaşılamadı, mock veri kullanılıyor:", err.message);
-      mockYollar.forEach(yolCiz);
-    });
+// Yollar Overpass'tan geldiği için yavaş; sayfa açılışında değil, kullanıcı
+// "Yollar" katmanını ilk açtığında çekiliyor.
+let yollarYuklendi = false;
+
+async function yollariGetir() {
+  yollarYuklendi = true;
+  Durum.kapat("yollar");
+  Durum.yuklemeBasla("yollar", "Yol ağı yükleniyor…");
+  try {
+    const yollar = await Api.yollar(YOL_BBOX);
+    if (yollar.length === 0) throw new Error("Bu bölge için yol verisi boş döndü");
+    yolKatmani.clearLayers();
+    yollar.forEach(yolCiz);
+  } catch (err) {
+    console.warn("Yol verisine ulaşılamadı, örnek yollar kullanılıyor:", err.message);
+    yolKatmani.clearLayers();
+    mockYollar.forEach(yolCiz);
+    Durum.hata("yollar", `Yol verisi alınamadı: ${err.message}. Örnek yollar gösteriliyor.`, yollariGetir);
+  } finally {
+    Durum.yuklemeBitti("yollar");
+  }
 }
-
-yollariGetir();
 
 // --- Rota Vurgusu (Sultan'ın Hafta 3 A* notebook'undan) ---
 // Senaryo: Gürece (yangın başlangıcı) -> Bodrum Amerikan Hastanesi (tahliye hedefi)
@@ -396,6 +427,9 @@ document.querySelectorAll('#filtre-paneli input[data-katman]').forEach((checkbox
   checkbox.addEventListener("change", () => {
     const katman = katmanEslesme[checkbox.dataset.katman];
     if (!katman) return;
+    if (checkbox.checked && checkbox.dataset.katman === "yollar" && !yollarYuklendi) {
+      yollariGetir();
+    }
     if (checkbox.checked) map.addLayer(katman);
     else map.removeLayer(katman);
   });
@@ -420,7 +454,8 @@ document.addEventListener('click', (e) => {
     filtrePaneli.contains(e.target) ||
     filtreToggle.contains(e.target) ||
     dashboardPaneli.contains(e.target) ||
-    dashboardToggle.contains(e.target)
+    dashboardToggle.contains(e.target) ||
+    Durum.icerir(e.target)
   ) return;
 
   // Popup içine tıklandıysa dokunma
@@ -527,7 +562,7 @@ function popupIcerigi(bolge, kategori) {
       <div class="popup-header ${headerClass}">
   <div class="popup-header-top">
     <span class="header-icon-wrap"><i data-lucide="flame" class="header-icon"></i></span>
-      <h3>${bolge.ad || bolge.bolge_id}</h3>
+      <h3>${htmlKacis(bolgeAdi(bolge))}</h3>
   </div>
   <span class="risk-badge">${riskMetni[kategori]} · %${riskYuzde}</span>
   <p class="popup-subtitle">${altBaslikMetni[kategori]}</p>
@@ -606,7 +641,7 @@ function istatistikleriGuncelle(istatistik) {
     const li = document.createElement("li");
     li.innerHTML = `
       <span class="dash-liste-dot ${kategori}"></span>
-      <span class="dash-liste-ad">${bolge.ad ?? bolge.bolge_id}</span>
+      <span class="dash-liste-ad">${htmlKacis(bolgeAdi(bolge))}</span>
       <strong class="dash-liste-yuzde ${kategori}">%${Math.round(bolge.risk_skoru * 100)}</strong>
     `;
     liste.appendChild(li);
@@ -660,22 +695,36 @@ function dashGrafigiCiz() {
 const dashboardToggle = document.getElementById("dashboard-toggle");
 const dashboardPaneli = document.getElementById("dashboard-paneli");
 
-function istatistikleriGetir() {
-  const istatistikUrl = BACKEND_URL.replace("/bolgeler", "/istatistikler");
+// /istatistikler'e ulaşılamazsa (veya harita örnek veriyle çalışıyorsa)
+// aynı özet haritadaki bölgelerden hesaplanır — panel ile harita hep tutarlı.
+function yerelIstatistik() {
+  const riskli = tumMarkerlar
+    .map(({ ozellikler }) => ozellikler)
+    .filter(b => typeof b.risk_skoru === "number");
+  const toplam = riskli.length;
+  return {
+    toplam_bolge: toplam,
+    ortalama_risk: toplam ? riskli.reduce((t, b) => t + b.risk_skoru, 0) / toplam : 0,
+    en_yuksek_riskli_3: [...riskli].sort((a, b) => b.risk_skoru - a.risk_skoru).slice(0, 3)
+  };
+}
 
-  fetch(istatistikUrl)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Backend ${r.status} döndü`);
-      return r.json();
-    })
-    .then((veri) => {
-      console.log("Gerçek istatistik verisi kullanılıyor:", istatistikUrl);
-      istatistikleriGuncelle(veri);
-    })
-    .catch((err) => {
-      console.warn("İstatistik verisine ulaşılamadı, mock veri kullanılıyor:", err.message);
-      istatistikleriGuncelle(mockIstatistikler);
-    });
+async function istatistikleriGetir() {
+  if (veriKaynagi === "ornek") {
+    istatistikleriGuncelle(yerelIstatistik());
+    return;
+  }
+  Durum.yuklemeBasla("istatistikler", "İstatistikler yükleniyor…");
+  try {
+    istatistikleriGuncelle(await Api.istatistikler());
+    Durum.kapat("istatistikler");
+  } catch (err) {
+    console.warn("İstatistik servisine ulaşılamadı, haritadaki bölgelerden hesaplanıyor:", err.message);
+    istatistikleriGuncelle(yerelIstatistik());
+    Durum.hata("istatistikler", "İstatistik servisine ulaşılamadı; değerler haritadaki bölgelerden hesaplandı.", istatistikleriGetir);
+  } finally {
+    Durum.yuklemeBitti("istatistikler");
+  }
 }
 
 dashboardToggle.addEventListener("click", () => {
@@ -683,3 +732,6 @@ dashboardToggle.addEventListener("click", () => {
   istatistikleriGetir();
   lucide.createIcons();
 });
+
+// --- Başlangıç: tüm sabitler tanımlandıktan sonra veriyi çek ---
+bolgeleriYukle();
