@@ -1,0 +1,10 @@
+# Vercel yalnızca frontend'i (statik site) yayınlar. Backend Render'da çalışır (render.yaml).
+backend/
+data-processing/
+venv/
+requirements.txt
+Dockerfile
+Procfile
+render.yaml
+*.md
+!frontend/*.md
