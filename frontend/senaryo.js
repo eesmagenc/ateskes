@@ -31,6 +31,16 @@ const Senaryo = (() => {
   // Dinamik senaryoların temel ("önce") senaryosu. senaryolar.py'de "temel"
   // alanında tanımlı ama /senaryolar yanıtında yok, bu yüzden burada tutuluyor.
   const DINAMIK_TEMEL = { dinamik_ruzgar_donusu: "yuksek_risk" };
+  const CANLI_ID = "canli";
+
+  // /tehdit-izgarasi'nin tahmini çevreleri [[lon, lat], ...] halkaları listesi
+  function cevreOzellikleri(halkalar, saat, katman = "tahmini_cevre") {
+    return (halkalar || []).filter(h => h && h.length > 2).map(h => ({
+      type: "Feature",
+      geometry: { type: "Polygon", coordinates: [h[0][0] === h[h.length - 1][0] && h[0][1] === h[h.length - 1][1] ? h : [...h, h[0]]] },
+      properties: { katman, saat }
+    }));
+  }
 
   function alanAnahtari(p) {
     return `${p.isim}|${p.tip}|${(+p.lat).toFixed(5)}|${(+p.lon).toFixed(5)}`;
@@ -91,6 +101,10 @@ const Senaryo = (() => {
 
   function olustur(map, { degisince } = {}) {
     const katmanlar = {
+      tehdit: L.heatLayer([], {  // /tehdit-izgarasi — yangının yayılım tehdidi (0-1)
+        radius: 18, blur: 22, maxZoom: 15, max: 1, minOpacity: 0.05,
+        gradient: { 0.15: "#fde68a", 0.4: "#fb923c", 0.7: "#ef4444", 1: "#7f1d1d" }
+      }),
       yayilim: L.layerGroup(),   // yangın + tahmini yayılım alanı + itfaiyeler
       kritik: L.layerGroup(),    // kritik alanlar
       rotalar: L.layerGroup()    // müdahale / reddedilen / tahliye rotaları
@@ -178,8 +192,36 @@ const Senaryo = (() => {
         </div>`;
     }
 
+    function katmanlariTemizle() {
+      Object.entries(katmanlar).forEach(([ad, k]) => ad === "tehdit" ? k.setLatLngs([]) : k.clearLayers());
+    }
+
+    // Tehdit ızgarası: senaryo kimliği (dinamikte "önce" aşaması temel senaryo) ya da canlı mod
+    async function tehditCiz() {
+      katmanlar.tehdit.setLatLngs([]);
+      if (!aktif) return;
+      const id = aktif.id;
+      let kaynak = id === CANLI_ID ? undefined : id;
+      if (DINAMIK_TEMEL[id]) {
+        if (aktif.asama !== "once") return; // backend dinamik senaryonun "sonra" ızgarasını sunmuyor
+        kaynak = DINAMIK_TEMEL[id];
+      }
+      try {
+        const iz = aktif.tehditOnbellek?.[kaynak ?? CANLI_ID] || await Api.tehditIzgarasi(kaynak);
+        if (aktifDegistiMi(id)) return;
+        aktif.tehditOnbellek = { ...(aktif.tehditOnbellek || {}), [kaynak ?? CANLI_ID]: iz };
+        katmanlar.tehdit.setLatLngs((iz.noktalar || []).filter(n => n[2] > 0.03));
+      } catch {
+        // tehdit ızgarası alınamazsa diğer katmanlar yine çalışır
+      }
+    }
+
+    function aktifDegistiMi(id) {
+      return !aktif || aktif.id !== id;
+    }
+
     function ciz(geojson) {
-      Object.values(katmanlar).forEach(k => k.clearLayers());
+      katmanlariTemizle();
       kritikMarkerlari.clear();
       tahliyeRotalari.length = 0;
 
@@ -296,6 +338,7 @@ const Senaryo = (() => {
       }
       ciz(geojson);
       degisenleriIsaretle();
+      tehditCiz();
       const sinir = L.geoJSON(geojson).getBounds();
       if (sinir.isValid()) map.fitBounds(sinir.pad(0.08), { maxZoom: 14 });
       if (degisince) degisince(aktif);
@@ -321,12 +364,52 @@ const Senaryo = (() => {
       aktif.ozet = aktif.asamalar[asama].ozet;
       ciz(aktif.geojson);
       degisenleriIsaretle();
+      tehditCiz();
       if (degisince) degisince(aktif);
+    }
+
+    // Canlı mod: senaryo yerine veritabanındaki gerçek (FIRMS) yangınlar.
+    // /tahliye + /mudahale + /tehdit-izgarasi yanıtları senaryo GeoJSON'uyla aynı
+    // "katman" yapısına çevrilir; böylece çizim, liste ve rota kodu aynen çalışır.
+    async function canliSec() {
+      await pilotGetir();
+      const [tahliye, mudahale, izgara] = await Promise.all([
+        Api.tahliye(undefined, 500), Api.mudahale(undefined), Api.tehditIzgarasi(undefined)
+      ]);
+      const ozellikler = [
+        ...cevreOzellikleri(izgara.tahmini_cevre_1sa, 1),
+        ...cevreOzellikleri(izgara.tahmini_cevre_3sa, 3),
+        ...(tahliye.veri || []).map(k => ({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [k.lon, k.lat] },
+          properties: { ...k, katman: "kritik_alan" }
+        }))
+      ];
+      if (mudahale.bulundu && mudahale.rota) {
+        ozellikler.push({
+          ...mudahale.rota,
+          properties: { ...mudahale.rota.properties, katman: "rota_mudahale", istasyon: mudahale.istasyon, aciklama_metni: mudahale.aciklama }
+        });
+      }
+      const geojson = { type: "FeatureCollection", features: ozellikler };
+      aktif = {
+        id: CANLI_ID,
+        baslik: "Canlı — gerçek yangınlar (FIRMS)",
+        beklenen: "Veritabanındaki gerçek yangın noktalarından (pilot bölgedekiler) hesaplanan tahliye önceliği, müdahale rotası ve yayılım tehdidi.",
+        geojson, ozet: ozetCikar(geojson), asama: null, asamalar: null, degisim: null,
+        tehditOnbellek: { [CANLI_ID]: izgara }
+      };
+      ciz(geojson);
+      tehditCiz();
+      const sinir = L.geoJSON(geojson).getBounds();
+      if (sinir.isValid()) map.fitBounds(sinir.pad(0.08), { maxZoom: 14 });
+      if (degisince) degisince(aktif);
+      return aktif;
     }
 
     function kapat() {
       aktif = null;
-      Object.values(katmanlar).forEach(k => k.clearLayers());
+      katmanlariTemizle();
       kritikMarkerlari.clear();
       if (degisince) degisince(null);
     }
@@ -350,11 +433,15 @@ const Senaryo = (() => {
       kritikAlanaGit,
       durumlariGoster,
       asamaSec,
+      canliSec,
+      CANLI_ID,
       gorunenDurumlar: () => new Set(gorunenDurumlar),
       aktif: () => aktif,
       lejantHtml() {
         return `
           <strong>Pilot Senaryo</strong>
+          ${map.hasLayer(katmanlar.tehdit) ? `<div class="lejant-gradyan" style="background: linear-gradient(90deg, #fde68a, #fb923c, #ef4444, #7f1d1d)"></div>
+          <div class="lejant-gradyan-etiket"><span>Yayılım tehdidi düşük</span><span>yüksek</span></div>` : ""}
           <div class="lejant-satir"><span class="lejant-kare" style="background:rgba(249,115,22,.45); border:1px solid #f97316"></span>Tahmini yayılım (1 sa)</div>
           <div class="lejant-satir"><span class="lejant-kare" style="background:rgba(249,115,22,.15); border:1px dashed #f97316"></span>Tahmini yayılım (3 sa)</div>
           <div class="lejant-satir"><span class="lejant-kare" style="border:1px dotted #ef4444"></span>Kötü durum (%35 hızlı)</div>
@@ -364,5 +451,5 @@ const Senaryo = (() => {
     };
   }
 
-  return { DURUM, TIP_ADI, olustur, alanAdi, dk, km };
+  return { DURUM, TIP_ADI, CANLI_ID_SABIT: CANLI_ID, olustur, alanAdi, dk, km };
 })();

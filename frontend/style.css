@@ -2192,3 +2192,13 @@ header { flex: 0 0 auto; }
   }
   #filtre-paneli, #dashboard-paneli, .yan-panel { transition: none !important; }
 }
+
+/* Canlı mod kartı */
+.senaryo-kart.canli strong { display: flex; align-items: center; gap: 6px; }
+.canli-nokta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+}

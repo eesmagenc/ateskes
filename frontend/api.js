@@ -144,6 +144,12 @@ const Api = (() => {
       return istek("/tahliye", { senaryo, limit }, { zamanAsimiMs: 30000 });
     },
 
+    // Yayılım tehdidi ızgarası: { bbox, noktalar: [[lat, lon, tehdit 0-1]], tahmini_cevre_1sa, tahmini_cevre_3sa }
+    // senaryo boşsa veritabanındaki gerçek yangınlar (pilotta yoksa 404)
+    async tehditIzgarasi(senaryo, adim = 50) {
+      return istek("/tehdit-izgarasi", { senaryo, adim }, { zamanAsimiMs: 30000 });
+    },
+
     // bbox: { minLat, minLon, maxLat, maxLon }. Backend Overpass'a 90 sn'ye
     // kadar bekleyebiliyor, o yüzden zaman aşımı biraz daha uzun.
     async yollar(bbox, { egimEkle = false } = {}) {

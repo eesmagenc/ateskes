@@ -13,7 +13,8 @@ Leaflet.js + vanilla HTML/CSS/JavaScript; build adımı yok.
    "Örnek veri" rozeti ve üstte "Tekrar dene" butonlu bir uyarı görünür.
 
 Backend adresi tek yerde: `config.js` (yerelde `http://localhost:8000`,
-canlıda `CANLI_BACKEND_URL`).
+canlıda `CANLI_BACKEND_URL`). CARTO altlık haritasının key'i `app.js`'te;
+key'siz istekte karolar "API KEY REQUIRED" görseli olarak gelir.
 
 ## Dosyalar
 

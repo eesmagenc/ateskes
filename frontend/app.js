@@ -2,7 +2,9 @@
 const map = L.map('map').setView([37.2153, 28.3636], 10);
 
 
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+// CARTO altlık haritası bu key ile çalışıyor; key'siz istekte her karo
+// "API KEY REQUIRED" görseli döner (kaldırmayın).
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_31bb_1_b53b43996e67049c65f76f0c', {
   attribution: '&copy; OpenStreetMap katkıda bulunanlar &copy; CARTO',
   subdomains: 'abcd',
   maxZoom: 19
@@ -501,7 +503,7 @@ const senaryo = Senaryo.olustur(map, { degisince: senaryoDegisti });
 const rotaPlanlama = RotaPlanlama.olustur(map, senaryo);
 
 function senaryoKatmanlariniGoster(goster) {
-  [["senaryo-yayilim", senaryo.katmanlar.yayilim], ["kritik-alanlar", senaryo.katmanlar.kritik], ["senaryo-rotalar", senaryo.katmanlar.rotalar]]
+  [["senaryo-tehdit", senaryo.katmanlar.tehdit], ["senaryo-yayilim", senaryo.katmanlar.yayilim], ["kritik-alanlar", senaryo.katmanlar.kritik], ["senaryo-rotalar", senaryo.katmanlar.rotalar]]
     .forEach(([ad, katman]) => {
       const kutu = document.querySelector(`#filtre-paneli input[data-katman="${ad}"]`);
       if (goster && kutu.checked) map.addLayer(katman);
@@ -531,7 +533,13 @@ async function senaryoSecicisiniCiz() {
     return;
   }
   const aktifId = senaryo.aktif()?.id;
-  kutu.innerHTML = liste.map(s => {
+  const canliKart = `
+      <button type="button" class="senaryo-kart canli${aktifId === senaryo.CANLI_ID ? " secili" : ""}" role="radio"
+              aria-checked="${aktifId === senaryo.CANLI_ID}" data-canli>
+        <strong><span class="canli-nokta" aria-hidden="true"></span>Canlı</strong>
+        <span>Pilot bölgedeki gerçek FIRMS yangın noktaları</span>
+      </button>`;
+  kutu.innerHTML = canliKart + liste.map(s => {
     const [ad, aciklama] = s.baslik.split(" — ");
     return `
       <button type="button" class="senaryo-kart${s.id === aktifId ? " secili" : ""}" role="radio"
@@ -542,6 +550,7 @@ async function senaryoSecicisiniCiz() {
   }).join("") + (aktifId ? `<button type="button" class="senaryo-temizle" id="senaryo-temizle">Senaryoyu kapat</button>` : "");
 
   kutu.querySelectorAll("[data-senaryo]").forEach(b => b.addEventListener("click", () => senaryoSec(b.dataset.senaryo)));
+  kutu.querySelector("[data-canli]").addEventListener("click", canliModuSec);
   document.getElementById("senaryo-temizle")?.addEventListener("click", () => senaryo.kapat());
 }
 
@@ -587,6 +596,22 @@ function dashboardTahliyeGuncelle() {
     tr.addEventListener("click", git);
     tr.addEventListener("keydown", e => { if (e.key === "Enter") git(); });
   });
+}
+
+async function canliModuSec() {
+  Durum.kapat("senaryo");
+  Durum.yuklemeBasla("senaryo", "Pilot bölgedeki gerçek yangınlar yükleniyor…");
+  try {
+    await senaryo.canliSec();
+  } catch (err) {
+    if (err.durumKodu === 404) {
+      Durum.bilgi("senaryo", "Marmaris pilot bölgesinde şu an aktif yangın kaydı yok. Demo için bir senaryo seçin.");
+    } else {
+      Durum.hata("senaryo", `Canlı veriler alınamadı: ${err.message}`, canliModuSec);
+    }
+  } finally {
+    Durum.yuklemeBitti("senaryo");
+  }
 }
 
 function senaryoDegisti(aktif) {
@@ -875,6 +900,7 @@ const katmanEslesme = {
   "egim": egimKatmani,
   "yayilma": yayilmaKatmani,
   "model": modelRiski.katman,
+  "senaryo-tehdit": senaryo.katmanlar.tehdit,
   "senaryo-yayilim": senaryo.katmanlar.yayilim,
   "kritik-alanlar": senaryo.katmanlar.kritik,
   "senaryo-rotalar": senaryo.katmanlar.rotalar

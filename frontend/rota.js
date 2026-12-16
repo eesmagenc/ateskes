@@ -41,6 +41,11 @@ const RotaPlanlama = (() => {
     return `<ul class="rota-nedenler">${aciklama.map(a => `<li>${htmlKacis(a)}</li>`).join("")}</ul>`;
   }
 
+  // Canlı modda /rota ve /mudahale'ye senaryo gönderilmez (backend gerçek yangınları kullanır)
+  function senaryoParametresi(aktif) {
+    return aktif && aktif.id !== Senaryo.CANLI_ID_SABIT ? aktif.id : undefined;
+  }
+
   function mesafe(a, b) {
     const r = Math.PI / 180;
     const x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r);
@@ -126,7 +131,7 @@ const RotaPlanlama = (() => {
       sonuc.innerHTML = '<p class="rota-bilgi">Rota hesaplanıyor…</p>';
       Durum.kapat("rota");
       try {
-        const r = await Api.rota(durum.bas, durum.hedef, { profil, senaryo: aktif.id });
+        const r = await Api.rota(durum.bas, durum.hedef, { profil, senaryo: senaryoParametresi(aktif) });
         cizgileriTemizle();
         if (!r.bulundu) {
           sonuc.innerHTML = `<p class="rota-bilgi uyari">Rota bulunamadı. ${htmlKacis(r.aciklama?.join?.(" ") || r.aciklama || "")}</p>`;
@@ -189,10 +194,10 @@ const RotaPlanlama = (() => {
       kutu.innerHTML = tablo;
       if (aktif.id === "dinamik_ruzgar_donusu") return; // /mudahale dinamik senaryoyu desteklemiyor
       try {
-        const [m, p] = await Promise.all([Api.mudahale(aktif.id), senaryo.pilotGetir()]);
+        const [m, p] = await Promise.all([Api.mudahale(senaryoParametresi(aktif)), senaryo.pilotGetir()]);
         const ist = (p?.itfaiyeler || []).find(i => i.isim === m.istasyon);
         if (!m.bulundu || !ist || senaryo.aktif()?.id !== aktif.id) return;
-        const r = await Api.rota([ist.lat, ist.lon], m.hedef, { profil: "itfaiye", senaryo: aktif.id });
+        const r = await Api.rota([ist.lat, ist.lon], m.hedef, { profil: "itfaiye", senaryo: senaryoParametresi(aktif) });
         if (senaryo.aktif()?.id !== aktif.id) return; // bu arada senaryo değiştiyse
         kutu.innerHTML = `<p class="rota-neden-baslik">Neden bu rota?</p>${nedenListesi(r.aciklama)}${tablo}`;
       } catch {
