@@ -23,3 +23,8 @@ Thumbs.db
 # Sultan — büyük ham veri önbelleği (veri_seti.py yeniden indirir)
 data-processing/veri/ham/
 .pytest_cache/
+
+# Backend — ham kayıtlar ve performans çıktısı (yeniden üretilir)
+backend/veri/
+*.db-wal
+*.db-shm

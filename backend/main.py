@@ -1,302 +1,315 @@
-import os
-import sys
+"""AteşKes API — FastAPI uygulaması (Esma: veri çekme & backend).
+
+    cd backend
+    uvicorn main:app --reload          # http://127.0.0.1:8000/docs
+
+Yapı (Ay 2 · Hafta 5'te modüllere ayrıldı):
+    ayarlar.py        ortam değişkenleri (tek yer)
+    http_istemci.py   dış servis istemcisi: timeout, retry, hız sınırı, log, ham kayıt
+    kaynaklar/        FIRMS, Open-Meteo, yükseklik, OSM servis modülleri
+    pipeline.py       tek komutla veri hattı (FIRMS → yükseklik → hava → hesap → DB)
+    veritabani.py     SQLite şeması + CRUD (Sudenur'un CRUD imzaları korunuyor)
+    izleme.py         loglama, istek kimliği, süre ölçümü, standart hata yanıtları
+    semalar.py        Pydantic giriş/çıkış şemaları (API sözleşmesi)
+    model_api.py      model servisleri (risk, yayılım) — Ay 3
+    yol_api.py        yollar, yol ağı, kritik alanlar, dinamik rota izleme — Ay 4
+    rota_api.py       Sultan'ın rota/tahliye/senaryo/risk endpoint'leri
+    surumler.py       API/model/veri sürümleri
+
+Sürümleme (Ay 6 · Hafta 21): tüm endpoint'ler `/v1/...` altında. Ön eksiz yollar
+(`/bolgeler` vb.) geriye dönük uyumluluk için çalışmaya devam eder ama dokümanda gizlidir.
+"""
+from __future__ import annotations
+
 import logging
-import requests
-import sqlite3
-from datetime import datetime, timedelta
-from dotenv import load_dotenv
-from fastapi import FastAPI, Query
+import os
+import threading
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+
+from fastapi import APIRouter, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-# --- CRUD katmanı buradan geliyor, main.py bunları TEKRAR YAZMIYOR ---
-from veritabani import veritabani_baglan, bolge_ekle, bolge_getir, tum_bolgeleri_getir
+from ayarlar import PILOT_KLASORU, ayarlar
+from izleme import izlemeyi_kur, loglamayi_kur, metrikler
+from semalar import HATA_YANITLARI, BolgelerYaniti
+from surumler import API_SURUMU, MODEL_KARTI_YOLU, surum_ozeti, veri_surumu
+from veritabani import (bolge_getir, en_son_gorulme, iso_oku, meta_oku, son_gorulen_bolgeler,
+                        son_kaynak_kayitlari, tum_bolgeleri_getir, veritabani_baglan, yukseklik_onbellek_sayisi)
 
-# hesaplamalar.py'yi data-processing klasöründen import et
-sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'data-processing'))
-from hesaplamalar import (
-    egim_hesapla, egim_yonu_belirle,
-    risk_skoru, tahliye_skoru,
-    ruzgar_egime_uyumlu_mu, yayilma_hizi_belirle,
-    bolge_oncelik_belirle, osm_kritik_alanlari_cek,
-)
-from yol_verisi import yol_verisi_cek
-from rota_api import router as rota_router  # Sultan — Ay 4-5: /rota, /tahliye, /mudahale, /senaryolar
-
-load_dotenv()
-
-# --- Loglama: hata olduğunda terminalde görünür kayıt tutar (sunumda "neden
-#     çöktü" sorusuna cevap verir). basicConfig sadece burada, bir kere. ---
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
+loglamayi_kur()
 logger = logging.getLogger("ateskes.main")
+
+import http_istemci  # noqa: E402
+import model_api  # noqa: E402
+import ornek_veri  # noqa: E402
+import pipeline  # noqa: E402
+import rota_api  # noqa: E402  (Sultan — Ay 4-5: /rota, /tahliye, /mudahale, /senaryolar, /risk)
+import yol_api  # noqa: E402
+
+
+@asynccontextmanager
+async def yasam_dongusu(app: FastAPI):
+    a = ayarlar()
+    logger.info("AteşKes API %s başlıyor (ortam=%s, db=%s, firms=%s)", API_SURUMU, a.ortam,
+                os.path.basename(a.db_yolu), a.firms_kaynak)
+    for eksik in a.eksikler():
+        logger.warning("Eksik ayar: %s", eksik)
+    veritabani_baglan().close()  # şema/göç başlangıçta bir kez
+    if a.isitma:
+        # Ay 5 · Hafta 18: ilk kullanıcı isteği soğuk yüklemeyi (pilot graf ~1 sn, model ~4 sn) beklemesin
+        threading.Thread(target=_isit, name="isitma", daemon=True).start()
+    yield
+
+
+def _isit():
+    t0 = time.perf_counter()
+    try:
+        from senaryolar import pilot
+        pilot()
+        from risk_modeli import model_yukle
+        model_yukle()
+        from kaynaklar.osm import pilot_yol_parcalari
+        pilot_yol_parcalari()
+        logger.info("Isıtma tamam: pilot veri, model ve yol parçaları %.1f sn'de yüklendi", time.perf_counter() - t0)
+    except Exception:
+        logger.exception("Isıtma başarısız (istekler yine de çalışır, ilk istek yavaş olur)")
+    # Frontend (Sudenur, app.js) açılışta tüm Muğla'nın yollarını istiyor; Overpass bunu 20-40 sn'de veriyor.
+    # Sunucu açılırken bir kez çekip önbelleğe alıyoruz ki kullanıcı beklemesin. Hata olursa istek anında yeniden denenir.
+    try:
+        from kaynaklar.osm import yollar_overpass
+        t1 = time.perf_counter()
+        n = len(yollar_overpass(FRONTEND_MUGLA_BBOX, 300))
+        logger.info("Isıtma: Muğla yolları (%d) %.1f sn'de önbelleğe alındı", n, time.perf_counter() - t1)
+    except Exception as e:
+        logger.warning("Isıtma: Muğla yolları alınamadı (%s); ilk /yollar isteği yavaş olabilir", type(e).__name__)
+
+
+# frontend/app.js'in istediği bbox ile aynı olmalı (min_lat, min_lon, max_lat, max_lon)
+FRONTEND_MUGLA_BBOX = (36.60, 27.30, 37.35, 29.15)
+
+
+ETIKETLER = [
+    {"name": "Sistem", "description": "Sağlık, sürüm, metrikler"},
+    {"name": "Bölgeler (Esma)", "description": "Aktif yangın noktaları: FIRMS + Open-Meteo + eğim + risk/öncelik/tahliye"},
+    {"name": "Yol ağı & dinamik rota (Esma · Ay 4)", "description": "Yollar, graf, kritik alanlar, rota izleme"},
+    {"name": "Model servisleri (Esma · Ay 3)", "description": "Sözleşmeli, sürümlü, kayıtlı model çağrıları"},
+    {"name": "Rota & Tahliye (Sultan)", "description": "A* rota, tahliye listesi, müdahale, senaryolar, risk modeli"},
+]
 
 app = FastAPI(
     title="AteşKes API",
-    description="Yangın risk skoru, tahliye önceliği ve eğime duyarlı rota verisi sunan backend.",
-    version="0.3.0",
+    description=("Orman yangını risk tahmini, yayılım, tahliye önceliği ve eğime/yangına duyarlı rota.\n\n"
+                 "Bütün hatalar aynı biçimde döner: `{\"hata\": {\"kod\", \"mesaj\", \"detay\"}, \"istek_id\"}`. "
+                 "Her yanıtta `X-Istek-Id` ve `X-Isleme-Suresi-Ms` başlıkları vardır."),
+    version=API_SURUMU,
+    openapi_tags=ETIKETLER,
+    lifespan=yasam_dongusu,
 )
 
 # -----------------------------------------------------------------------
-# CORS AYARI
+# CORS — canlıda CORS_KOKENLERI ile frontend adresine sınırlanır
 # -----------------------------------------------------------------------
+_kokenler = ayarlar().cors_kokenleri
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=_kokenler,
+    allow_credentials=_kokenler != ["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["X-Istek-Id", "X-Isleme-Suresi-Ms"],
 )
+izlemeyi_kur(app)
 
-app.include_router(rota_router)
-
-# -----------------------------------------------------------------------
-# YARDIMCI FONKSİYONLAR
-# -----------------------------------------------------------------------
-def hava_verisi_cek(lat, lon):
-    try:
-        url = "https://api.open-meteo.com/v1/forecast"
-        params = {
-            "latitude": lat,
-            "longitude": lon,
-            "current": "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m"
-        }
-        r = requests.get(url, params=params, timeout=10)
-        c = r.json()["current"]
-        return {
-            "sicaklik": c["temperature_2m"],
-            "nem": c["relative_humidity_2m"],
-            "ruzgar_hizi": c["wind_speed_10m"],
-            "ruzgar_yonu": c["wind_direction_10m"]
-        }
-    except requests.RequestException:
-        return None
-
-
-def yukseklik_cek(lat, lon):
-    try:
-        offset = 0.0009
-        noktalar = f"{lat},{lon}|{lat+offset},{lon}|{lat-offset},{lon}|{lat},{lon+offset}|{lat},{lon-offset}"
-        url = f"https://api.opentopodata.org/v1/srtm30m?locations={noktalar}"
-        r = requests.get(url, timeout=10)
-        sonuclar = r.json()["results"]
-        return {
-            "merkez": sonuclar[0]["elevation"],
-            "kuzey":  sonuclar[1]["elevation"],
-            "guney":  sonuclar[2]["elevation"],
-            "dogu":   sonuclar[3]["elevation"],
-            "bati":   sonuclar[4]["elevation"],
-        }
-    except requests.RequestException:
-        return None
-
-
-def guncelleme_eskimi_mi(bolge, dakika=30):
-    """bolge: veritabani.bolge_getir()'den gelen dict ya da None."""
-    if bolge is None or bolge.get("guncelleme_zamani") is None:
-        return True
-    son = datetime.fromisoformat(bolge["guncelleme_zamani"])
-    return datetime.utcnow() - son > timedelta(minutes=dakika)
-
-
-# --- OSM kritik alanları (hastane/okul/huzurevi/köy) — sadece 1 kez çekilir,
-#     bellekte tutulur. Overpass'a her /bolgeler isteğinde gitmiyoruz. ---
-_kritik_alanlar_cache = None
-
-
-def kritik_alanlari_getir():
-    global _kritik_alanlar_cache
-    if _kritik_alanlar_cache is None:
-        try:
-            _kritik_alanlar_cache = osm_kritik_alanlari_cek()
-        except Exception:
-            # Overpass o an cevap vermiyorsa sistem çökmesin; boş liste ile
-            # devam et, bolge_oncelik_belirle() bu durumda 0.5 (nötr) döner.
-            _kritik_alanlar_cache = []
-    return _kritik_alanlar_cache
+sistem = APIRouter(tags=["Sistem"])
+bolgeler = APIRouter(tags=["Bölgeler (Esma)"])
 
 
 # -----------------------------------------------------------------------
-# ENDPOİNTLER
+# SİSTEM
 # -----------------------------------------------------------------------
-@app.get("/")
+@sistem.get("/", summary="API çalışıyor mu")
 def ana_sayfa():
-    return {"durum": "calisiyor", "proje": "AteşKes"}
+    return {"durum": "calisiyor", "proje": "AteşKes", "api_surumu": API_SURUMU, "dokuman": "/docs"}
 
 
-@app.get("/saglik")
+@sistem.get("/saglik", summary="Sağlık kontrolü (Render/Railway health-check bu adresi kullanır)")
 def saglik():
-    return {"durum": "API çalışıyor"}
+    """Dış servislere gitmez, hızlıdır. Veritabanı yazılabilir değilse 503 döner."""
+    a = ayarlar()
+    kontroller = {}
+    try:
+        conn = veritabani_baglan()
+        conn.execute("SELECT 1").fetchone()
+        son = meta_oku(conn, "pipeline_son")
+        son_basari = meta_oku(conn, "pipeline_son_basari")
+        conn.close()
+        kontroller["veritabani"] = "ok"
+    except Exception as e:
+        kontroller["veritabani"] = f"hata: {type(e).__name__}"
+        son = son_basari = None
+    kontroller["model_dosyasi"] = "ok" if MODEL_KARTI_YOLU.exists() else "yok (kural tabanlı yedek)"
+    kontroller["pilot_veri"] = "ok" if (PILOT_KLASORU / "yol_agi.json.gz").exists() else "yok"
+    kontroller["ornek_veri"] = "ok" if ornek_veri.DOSYA.exists() else "yok"
+    saglikli = kontroller["veritabani"] == "ok"
+    govde = {
+        "durum": "API çalışıyor" if saglikli else "sorunlu",
+        "saglikli": saglikli,
+        "ortam": a.ortam,
+        "api_surumu": API_SURUMU,
+        "veri_surumu": veri_surumu(),
+        "kontroller": kontroller,
+        "eksik_ayarlar": a.eksikler(),
+        "son_veri_guncelleme": {"zaman": (son or {}).get("zaman"), "durum": (son or {}).get("durum"),
+                                "son_basarili": (son_basari or {}).get("zaman")},
+        "zaman": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    return JSONResponse(govde, status_code=200 if saglikli else 503)
 
 
-@app.get(
-    "/bolgeler",
-    summary="Aktif yangın noktalarını risk/eğim/tahliye bilgisiyle döndürür",
-)
-def bolgeler_getir(
-    limit: int = Query(20, description="Döndürülecek maksimum nokta sayısı", example=20),
-    min_risk: float = Query(0.0, ge=0.0, le=1.0, description="0-1 arası minimum risk skoru filtresi"),
-    max_risk: float = Query(1.0, ge=0.0, le=1.0, description="0-1 arası maksimum risk skoru filtresi"),
-):
-    """NASA FIRMS'ten aktif yangın noktalarını çeker; her nokta için Open-Meteo
-    hava verisi ve Open-Topo-Data eğim/yükseklik verisiyle Sultan'ın risk,
-    öncelik ve tahliye formüllerini uygular. Coğrafi veriler (yükseklik, eğim,
-    öncelik) veritabanında önbelleklenir; hava/risk 30 dakikada bir tazelenir.
-    """
-    MAP_KEY = os.getenv("MAP_KEY")
-    url = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{MAP_KEY}/MODIS_NRT/26,36,45,42/1"
-    r = requests.get(url, timeout=30)
-    if r.status_code != 200:
-        return {"hata": "FIRMS verisi alinamadi"}
-
-    satirlar = r.text.strip().split("\n")
-    basliklar = satirlar[0].split(",")
-    sonuclar = []
+@sistem.get("/saglik/kaynaklar", summary="Dış veri kaynaklarının durumu (son çağrılar, hata, süre)")
+def kaynak_durumu(limit: int = Query(20, ge=1, le=200)):
+    """MAP_KEY asla döndürülmez (Ay 1'deki /debug-firms anahtarı URL içinde gösteriyordu; kaldırıldı)."""
     conn = veritabani_baglan()
+    try:
+        kayitlar = son_kaynak_kayitlari(conn, limit)
+        onbellek = yukseklik_onbellek_sayisi(conn)
+        kritik = meta_oku(conn, "kritik_alan_guncelleme")
+    finally:
+        conn.close()
+    a = ayarlar()
+    return {"firms": {"anahtar_tanimli": bool(a.map_key), "kaynak": a.firms_kaynak, "bbox": a.firms_bbox},
+            "bu_surecteki_cagrilar": http_istemci.istatistikler(),
+            "yukseklik_onbellegi_nokta": onbellek, "kritik_alanlar": kritik,
+            "son_pipeline_adimlari": kayitlar}
 
-    for satir in satirlar[1:]:
-        if len(sonuclar) >= limit:
-            break
-        degerler = satir.split(",")
-        if len(degerler) < 2:
-            continue
-        try:
-            lat = float(degerler[basliklar.index("latitude")])
-            lon = float(degerler[basliklar.index("longitude")])
-            acq_date = degerler[basliklar.index("acq_date")] if "acq_date" in basliklar else ""
-            confidence = degerler[basliklar.index("confidence")] if "confidence" in basliklar else ""
-        except (ValueError, IndexError):
-            continue
 
-        bolge_id = f"nokta_{lat}_{lon}"
+@sistem.get("/surum", summary="API, model ve veri sürümleri")
+def surum():
+    return surum_ozeti()
 
-        # --- CRUD: READ. Bu nokta daha önce işlendi mi? ---
-        mevcut = bolge_getir(conn, bolge_id)
 
-        # --- Yükseklik/eğim: coğrafya sabit, DB'de varsa tekrar çekme ---
-        if mevcut and mevcut["yukseklik_metre"] is not None:
-            yukseklik_metre = mevcut["yukseklik_metre"]
-            egim_derece = mevcut["egim_derece"]
-            egim_yonu = mevcut["egim_yonu"]  # coğrafi olarak sabit, DB'den okunuyor
+@sistem.get("/metrikler", summary="Endpoint başına istek sayısı ve süre dağılımı (p50/p95/maks)")
+def metrik_ozeti():
+    return {**metrikler.ozet(), "dis_servisler": http_istemci.istatistikler()}
+
+
+@sistem.post("/pipeline/calistir", summary="Veri hattını elle çalıştır (yönetici)", responses=HATA_YANITLARI)
+def pipeline_calistir(limit: int = Query(pipeline.VARSAYILAN_NOKTA_LIMITI, ge=1, le=500),
+                      x_yonetici_anahtari: str | None = Header(None)):
+    a = ayarlar()
+    if a.yonetici_anahtari:
+        if x_yonetici_anahtari != a.yonetici_anahtari:
+            raise HTTPException(403, {"kod": "YETKISIZ", "mesaj": "X-Yonetici-Anahtari başlığı gerekli."})
+    elif a.canli_mi:
+        raise HTTPException(403, {"kod": "KAPALI", "mesaj": "Canlıda YONETICI_ANAHTARI tanımlanmadan bu endpoint kapalı."})
+    rapor = pipeline.calistir(limit=limit, bekle=False)
+    durum = {"mesgul": 409, "basarisiz": 502}.get(rapor["durum"], 200)
+    return JSONResponse(rapor, status_code=durum)
+
+
+@sistem.get("/pipeline/son", summary="Son veri hattı çalıştırmasının raporu")
+def pipeline_son():
+    return pipeline.son_rapor() or {"durum": "henuz_calismadi"}
+
+
+# -----------------------------------------------------------------------
+# BÖLGELER
+# -----------------------------------------------------------------------
+FIRMS_PENCERE = timedelta(hours=25)  # son görülmeden bu kadar sonra nokta "aktif" sayılmaz
+
+
+def _bayat_mi(conn) -> tuple[bool, str | None]:
+    son = meta_oku(conn, "pipeline_son_basari")
+    zaman = (son or {}).get("zaman")
+    d = iso_oku(zaman)
+    if d is None:
+        return True, None
+    return datetime.now(timezone.utc) - d > timedelta(minutes=ayarlar().bolge_tazelik_dk), zaman
+
+
+@bolgeler.get("/bolgeler", response_model=BolgelerYaniti, responses=HATA_YANITLARI,
+              summary="Aktif yangın noktalarını risk/eğim/tahliye bilgisiyle döndürür")
+def bolgeler_getir(
+    limit: int = Query(20, ge=1, le=500, description="Döndürülecek en çok nokta", examples=[20]),
+    min_risk: float = Query(0.0, ge=0.0, le=1.0, description="En düşük risk skoru"),
+    max_risk: float = Query(1.0, ge=0.0, le=1.0, description="En yüksek risk skoru"),
+    yenile: bool = Query(False, description="Tazelik süresini beklemeden dış servislerden yeniden çek"),
+):
+    """NASA FIRMS'teki aktif yangın noktaları; her nokta için Open-Meteo havası, yükseklik/eğim ve
+    Sultan'ın risk, öncelik, tahliye ve yayılma formülleri.
+
+    Veri DB'den okunur; `BOLGE_TAZELIK_DK` (30 dk) dolmuşsa önce veri hattı çalıştırılır.
+    Dış servisler yanıt vermezse son bilinen veri (`kaynak_durumu=onbellek`), DB boşsa
+    2021 Marmaris yangınının arşiv verisi (`kaynak_durumu=ornek_veri`) döner."""
+    t0 = time.perf_counter()
+    if min_risk > max_risk:
+        raise HTTPException(400, {"kod": "GECERSIZ_ARALIK", "mesaj": "min_risk, max_risk'ten büyük olamaz."})
+    uyari = None
+    conn = veritabani_baglan()
+    try:
+        bayat, son_zaman = _bayat_mi(conn)
+        kaynak_durumu = "taze"
+        if bayat or yenile:
+            rapor = pipeline.calistir(limit=max(limit, pipeline.VARSAYILAN_NOKTA_LIMITI), bekle=False)
+            if rapor["durum"] in ("basarili", "kismi"):
+                kaynak_durumu, son_zaman = "yenilendi", rapor["zaman"]
+                if rapor["durum"] == "kismi":
+                    uyari = "Bazı dış servisler eksik yanıt verdi; ilgili alanlar null (bkz. kaynak_hatasi)."
+            else:
+                kaynak_durumu = "onbellek"
+                uyari = rapor.get("mesaj") or "Başka bir güncelleme sürüyor; son bilinen veri gösteriliyor."
+        # Aktif nokta = son BAŞARILI FIRMS taramasında görülen nokta. (FIRMS "0 yangın" derse
+        # eski noktalar aktif görünmez.) Hiç başarılı tarama kaydı olmayan eski bir DB'de
+        # en son görülen kayıtların 25 saatlik penceresi kullanılır.
+        if son_zaman:
+            kayitlar = son_gorulen_bolgeler(conn, son_zaman)
+        elif (en_son := en_son_gorulme(conn)):
+            kayitlar = son_gorulen_bolgeler(conn, (iso_oku(en_son) - FIRMS_PENCERE).strftime("%Y-%m-%dT%H:%M:%SZ"))
         else:
-            yukseklikler = yukseklik_cek(lat, lon)
-            if yukseklikler is None:
-                continue
-            yukseklik_metre = yukseklikler["merkez"]
-            egim_derece = egim_hesapla(yukseklikler, lat=lat)
-            egim_yonu = egim_yonu_belirle(yukseklikler, lat=lat)
+            kayitlar = []
+    finally:
+        conn.close()
 
-        # --- Hava + risk: sadece 30 dakikada bir yeniden hesapla ---
-        if guncelleme_eskimi_mi(mevcut, dakika=30):
-            hava = hava_verisi_cek(lat, lon)
-            if hava is None:
-                continue
+    if not kayitlar and ayarlar().ornek_veri_yedegi and kaynak_durumu == "onbellek":
+        kayitlar = ornek_veri.yukle()
+        kaynak_durumu = "ornek_veri"
+        uyari = (f"{uyari} " if uyari else "") + ornek_veri.ACIKLAMA
+    elif not kayitlar:
+        kaynak_durumu = "bos" if kaynak_durumu != "onbellek" else kaynak_durumu
 
-            risk = risk_skoru(hava["sicaklik"], hava["ruzgar_hizi"], hava["nem"], egim_derece)
-            oncelik, en_yakin_alan, _ = bolge_oncelik_belirle(
-                lat, lon, kritik_alanlari_getir(), maks_mesafe_metre=20000
-            )
-            tahliye = tahliye_skoru(risk, oncelik)
-            uyumlu = ruzgar_egime_uyumlu_mu(hava["ruzgar_yonu"], egim_yonu)
-            yayilma = yayilma_hizi_belirle(hava["ruzgar_hizi"], egim_derece, uyumlu)
-
-            bolge = {
-                "bolge_id": bolge_id, "lat": lat, "lon": lon,
-                "risk_skoru": round(risk, 3), "oncelik_skoru": oncelik, "tahliye_skoru": tahliye,
-                "yangin_yonu_derece": hava["ruzgar_yonu"], "yayilma_hizi": yayilma,
-                "yukseklik_metre": yukseklik_metre, "egim_derece": egim_derece, "egim_yonu": egim_yonu,
-                "sicaklik": hava["sicaklik"], "nem": hava["nem"], "ruzgar_hizi": hava["ruzgar_hizi"],
-                "guncelleme_zamani": datetime.utcnow().isoformat(),
-            }
-            # --- CRUD: CREATE/UPDATE. Hesaplanan veriyi DB'ye yaz ---
-            bolge_ekle(conn, bolge)
-        else:
-            # Hava/risk taze — dış API'ye gitmeden DB'deki değerleri kullan
-            bolge = mevcut
-
-        if bolge["risk_skoru"] < min_risk or bolge["risk_skoru"] > max_risk:
-            continue
-
-        sonuclar.append({**bolge, "acq_date": acq_date, "confidence": confidence})
-
-    conn.close()
-    return {"toplam_nokta": len(sonuclar), "veri": sonuclar}
+    secilen = [k for k in kayitlar
+               if k.get("risk_skoru") is None or min_risk <= k["risk_skoru"] <= max_risk][:limit]
+    for k in secilen:  # Ay 1 alanları (frontend uyumluluğu)
+        k.setdefault("acq_date", (k.get("tespit_zamani") or "")[:10])
+        k.setdefault("confidence", k.get("guven"))
+    return {"toplam_nokta": len(secilen), "veri": secilen,
+            "meta": {"api_surumu": API_SURUMU, "veri_surumu": veri_surumu(),
+                     "yanit_zamani": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                     "hesaplama_ms": round((time.perf_counter() - t0) * 1000, 1),
+                     "kaynak_durumu": kaynak_durumu, "son_guncelleme": son_zaman, "uyari": uyari}}
 
 
-@app.get("/bolgeler/{bolge_id}")
+@bolgeler.get("/bolgeler/{bolge_id}", responses=HATA_YANITLARI, summary="Tek bölge kaydı")
 def tek_bolge(bolge_id: str):
     conn = veritabani_baglan()
-    bolge = bolge_getir(conn, bolge_id)
-    conn.close()
+    try:
+        bolge = bolge_getir(conn, bolge_id)
+    finally:
+        conn.close()
     if bolge is None:
-        return {"hata": "bolge bulunamadi"}
+        bolge = next((k for k in ornek_veri.yukle() if k["bolge_id"] == bolge_id), None)
+    if bolge is None:
+        raise HTTPException(404, {"kod": "BOLGE_YOK", "mesaj": f"Bölge bulunamadı: {bolge_id}"})
     return bolge
 
 
-@app.get(
-    "/yollar",
-    summary="Bölgedeki yolları eğim etiketiyle döndürür",
-    response_description="Ana yol / tali yol / orman yolu olarak sınıflandırılmış, her segmentte egim_derece alanı olan yol listesi.",
-)
-def yollar_getir(
-    min_lat: float = Query(..., description="Bounding box güney sınırı, örn. 36.75", example=36.75),
-    min_lon: float = Query(..., description="Bounding box batı sınırı, örn. 28.15", example=28.15),
-    max_lat: float = Query(..., description="Bounding box kuzey sınırı, örn. 36.95", example=36.95),
-    max_lon: float = Query(..., description="Bounding box doğu sınırı, örn. 28.40", example=28.40),
-    egim_ekle: bool = Query(True, description="True ise her segmentin egim_derece alanı hesaplanır (yavaşlatır)."),
-):
-    """
-    Verilen bounding box içindeki yolları OSM/Overpass'tan çeker.
-
-    egim_ekle=true olduğunda her segmentin başlangıç ve bitiş noktasında
-    Sultan'ın egim_hesapla() fonksiyonu çağrılır, ikisinin ortalaması
-    segmentin egim_derece alanına yazılır (Sultan'ın A* Eğim Cezası bu
-    alanı kullanacak).
-    """
-    yollar = yol_verisi_cek((min_lat, min_lon, max_lat, max_lon))
-    if not yollar:
-        logger.warning("Bu bbox icin yol verisi bulunamadi: %s", (min_lat, min_lon, max_lat, max_lon))
-        return {"hata": "Yol verisi alinamadi veya bu bolgede yol yok", "toplam_yol": 0, "veri": []}
-
-    if egim_ekle:
-        # Aynı düğüm birçok segmentte başlangıç/bitiş olarak tekrar edebilir
-        # (kavşaklar) — aynı koordinat için Open-Topo-Data'yı iki kez
-        # çağırmamak için bu istek boyunca geçerli basit bir bellek önbelleği.
-        _egim_onbellek = {}
-
-        def egim_al(lat, lon):
-            anahtar = (round(lat, 5), round(lon, 5))
-            if anahtar not in _egim_onbellek:
-                yukseklikler = yukseklik_cek(lat, lon)
-                _egim_onbellek[anahtar] = egim_hesapla(yukseklikler, lat=lat) if yukseklikler else None
-            return _egim_onbellek[anahtar]
-
-        for yol in yollar:
-            baslangic = yol["koordinatlar"][0]
-            bitis = yol["koordinatlar"][-1]
-            egimler = [e for e in (egim_al(*baslangic), egim_al(*bitis)) if e is not None]
-            yol["egim_derece"] = round(sum(egimler) / len(egimler), 1) if egimler else None
-
-    return {"toplam_yol": len(yollar), "veri": yollar}
-
-
-@app.get("/debug-firms")
-def debug_firms():
-    key = os.getenv("MAP_KEY")
-    url = f"https://firms.modaps.eosdis.nasa.gov/api/area/csv/{key}/MODIS_NRT/26,36,45,42/1"
-    r = requests.get(url)
-    return {
-        "url": url,
-        "status_code": r.status_code,
-        "ilk_100_karakter": r.text[:100]
-    }
-
-@app.get("/istatistikler")
+@bolgeler.get("/istatistikler", summary="Özet istatistikler (Sudenur — dashboard)")
 def istatistikler_getir():
     conn = veritabani_baglan()
-    conn.row_factory = sqlite3.Row
-    tum_bolgeler = tum_bolgeleri_getir(conn)
+    tum_bolgeler = [b for b in tum_bolgeleri_getir(conn) if b.get("risk_skoru") is not None]
     conn.close()
 
     if not tum_bolgeler:
@@ -320,3 +333,11 @@ def istatistikler_getir():
         "ortalama_risk": ortalama_risk,
         "en_yuksek_riskli_3": en_yuksek_riskli_3
     }
+
+
+# -----------------------------------------------------------------------
+# Router'lar: /v1 (belgelenen sözleşme) + ön eksiz (geriye dönük uyumluluk, gizli)
+# -----------------------------------------------------------------------
+for r in (sistem, bolgeler, yol_api.router, model_api.router, rota_api.router):
+    app.include_router(r, prefix="/v1")
+    app.include_router(r, include_in_schema=False)

@@ -1,0 +1,23 @@
+# Render Blueprint — Ay 6 · Hafta 22 (Esma). Render panelinde "New + → Blueprint" ile repo seçilir.
+services:
+  - type: web
+    name: ateskes-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /saglik
+    autoDeploy: true
+    envVars:
+      - key: MAP_KEY
+        sync: false            # panelde elle girilir, repoya yazılmaz
+      - key: YONETICI_ANAHTARI
+        generateValue: true
+      - key: CORS_KOKENLERI
+        value: https://ateskes.vercel.app   # Sude frontend adresini kesinleştirince güncelleyin
+      - key: ORTAM
+        value: canli
+      - key: HAM_KAYIT
+        value: "false"
+      - key: DB_YOLU
+        value: /tmp/veriler.db  # ücretsiz planda kalıcı disk yok; DB her başlatmada kendini yeniden kurar

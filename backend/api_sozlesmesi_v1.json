@@ -1,0 +1,241 @@
+{
+ "api_surumu": "1.0.0",
+ "endpointler": {
+  "GET /v1/": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/bolgeler": {
+   "parametreler": {
+    "limit": false,
+    "max_risk": false,
+    "min_risk": false,
+    "yenile": false
+   },
+   "yanit_alanlari": [
+    "meta",
+    "toplam_nokta",
+    "veri"
+   ]
+  },
+  "GET /v1/bolgeler/{bolge_id}": {
+   "parametreler": {
+    "bolge_id": true
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/istatistikler": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/kritik-alanlar": {
+   "parametreler": {
+    "tip": false,
+    "yenile": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/metrikler": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/model-karti": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/model/gecmis": {
+   "parametreler": {
+    "limit": false,
+    "tur": false
+   },
+   "yanit_alanlari": []
+  },
+  "POST /v1/model/risk": {
+   "parametreler": {
+    "govde.egim_derece": false,
+    "govde.kaydet": false,
+    "govde.lat": true,
+    "govde.lon": true,
+    "govde.nem": false,
+    "govde.ruzgar_hizi": false,
+    "govde.sicaklik": false,
+    "govde.zaman_damgasi": true
+   },
+   "yanit_alanlari": [
+    "istek",
+    "meta",
+    "sonuc"
+   ]
+  },
+  "GET /v1/model/surum": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "POST /v1/model/yayilim": {
+   "parametreler": {
+    "govde.egim_derece": false,
+    "govde.kaydet": false,
+    "govde.lat": true,
+    "govde.lon": true,
+    "govde.nem": true,
+    "govde.ruzgar_hizi": true,
+    "govde.ruzgar_yonu": true,
+    "govde.sicaklik": true,
+    "govde.ufuk_saat": false,
+    "govde.yukari_yon_derece": false,
+    "govde.zaman_damgasi": true
+   },
+   "yanit_alanlari": [
+    "istek",
+    "meta",
+    "sonuc"
+   ]
+  },
+  "GET /v1/mudahale": {
+   "parametreler": {
+    "senaryo": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/pilot": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "POST /v1/pipeline/calistir": {
+   "parametreler": {
+    "limit": false,
+    "x-yonetici-anahtari": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/pipeline/son": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/risk": {
+   "parametreler": {
+    "egim": false,
+    "gun": false,
+    "lat": true,
+    "lon": true,
+    "nem": false,
+    "ruzgar": false,
+    "sicaklik": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/risk-haritasi": {
+   "parametreler": {
+    "gun": false,
+    "tarih": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/rota": {
+   "parametreler": {
+    "bas_lat": true,
+    "bas_lon": true,
+    "hedef_lat": true,
+    "hedef_lon": true,
+    "profil": false,
+    "senaryo": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/rota/izle": {
+   "parametreler": {
+    "degerlendir": false,
+    "limit": false
+   },
+   "yanit_alanlari": []
+  },
+  "POST /v1/rota/izle": {
+   "parametreler": {
+    "govde.bas_lat": true,
+    "govde.bas_lon": true,
+    "govde.hedef_lat": true,
+    "govde.hedef_lon": true,
+    "govde.profil": false,
+    "govde.senaryo": false
+   },
+   "yanit_alanlari": []
+  },
+  "DELETE /v1/rota/izle/{rota_id}": {
+   "parametreler": {
+    "rota_id": true
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/rota/izle/{rota_id}": {
+   "parametreler": {
+    "rota_id": true,
+    "senaryo": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/saglik": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/saglik/kaynaklar": {
+   "parametreler": {
+    "limit": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/senaryolar": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/senaryolar/{senaryo_id}": {
+   "parametreler": {
+    "senaryo_id": true,
+    "yeniden_hesapla": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/surum": {
+   "parametreler": {},
+   "yanit_alanlari": []
+  },
+  "GET /v1/tahliye": {
+   "parametreler": {
+    "limit": false,
+    "senaryo": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/tehdit-izgarasi": {
+   "parametreler": {
+    "adim": false,
+    "senaryo": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/yol-agi": {
+   "parametreler": {
+    "bicim": false,
+    "limit": false,
+    "max_lat": false,
+    "max_lon": false,
+    "min_lat": false,
+    "min_lon": false,
+    "profil": false,
+    "yol_tipi": false
+   },
+   "yanit_alanlari": []
+  },
+  "GET /v1/yollar": {
+   "parametreler": {
+    "egim_ekle": false,
+    "kaynak": false,
+    "limit": false,
+    "max_lat": true,
+    "max_lon": true,
+    "min_lat": true,
+    "min_lon": true
+   },
+   "yanit_alanlari": []
+  }
+ }
+}
