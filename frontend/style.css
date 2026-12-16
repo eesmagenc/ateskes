@@ -808,7 +808,7 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
   color: #fff;
   box-sizing: border-box;
   transition: right 0.3s ease;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100% - 32px); /* header hariç alan içinde kalsın */
   overflow-y: auto;
 }
 
