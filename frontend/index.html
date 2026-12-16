@@ -131,6 +131,22 @@
                     Orman Yolları
                 </label>
                 <label class="katman-satir">
+                    <input type="checkbox" data-katman="model">
+                    <span class="katman-check"></span>
+                    <i data-lucide="brain" class="katman-icon katman-icon-model"></i>
+                    Model Risk Haritası
+                </label>
+                <div class="katman-alt-kontrol" id="model-kontrolleri" hidden>
+                    <div class="segment" role="radiogroup" aria-label="Model günü">
+                        <label><input type="radio" name="model-gun" value="0" checked><span>Bugün</span></label>
+                        <label><input type="radio" name="model-gun" value="1"><span>Yarın</span></label>
+                    </div>
+                    <label class="mini-onay">
+                        <input type="checkbox" id="model-orta-ustu">
+                        Sadece orta ve üstü
+                    </label>
+                </div>
+                <label class="katman-satir">
                     <input type="checkbox" data-katman="egim">
                     <span class="katman-check"></span>
                     <i data-lucide="mountain" class="katman-icon katman-icon-egim"></i>
@@ -193,6 +209,11 @@
                     <li><span class="dash-liste-dot kritik"></span> Kritik <strong id="rs-kritik">-</strong></li>
                 </ul>
             </div>
+
+            <h4>Risk Modeli</h4>
+            <div id="dash-model" class="dash-model">
+                <p class="dash-model-bos">Yükleniyor…</p>
+            </div>
         </aside>
 
         <div id="map"></div>
@@ -214,6 +235,7 @@
     <script src="api.js"></script>
     <script src="durum.js"></script>
     <script src="arazi.js"></script>
+    <script src="model.js"></script>
     <script src="mockData.js"></script>
     <script src="app.js"></script>
 </body>

@@ -99,6 +99,20 @@ const Api = (() => {
       return istek("/istatistikler");
     },
 
+    // --- Risk modeli (Sultan, rota_api.py) ---
+    // gun: 0 bugün, 1 yarın. Canlı hava verisi çektiği için ~10 sn sürebilir.
+    async riskHaritasi(gun = 0) {
+      return istek("/risk-haritasi", { gun }, { zamanAsimiMs: 60000 });
+    },
+
+    async risk(lat, lon, gun = 0) {
+      return istek("/risk", { lat, lon, gun });
+    },
+
+    async modelKarti() {
+      return istek("/model-karti");
+    },
+
     // bbox: { minLat, minLon, maxLat, maxLon }. Backend Overpass'a 90 sn'ye
     // kadar bekleyebiliyor, o yüzden zaman aşımı biraz daha uzun.
     async yollar(bbox, { egimEkle = false } = {}) {

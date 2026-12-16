@@ -450,6 +450,25 @@ map.on("click", async (e) => {
   }
 });
 
+// --- Model risk haritası (model.js — Sultan'ın risk_model_v1'i) ---
+const modelRiski = ModelRiski.olustur(map, {
+  degisince: () => {
+    lejantGuncelle();
+    if (dashboardPaneli.classList.contains("acik")) dashboardModelGuncelle();
+  }
+});
+
+modelRiski.katman.on("add remove", () => {
+  document.getElementById("model-kontrolleri").hidden = !map.hasLayer(modelRiski.katman);
+});
+document.querySelectorAll('input[name="model-gun"]').forEach(r => {
+  r.addEventListener("change", () => modelRiski.gunSec(+r.value));
+});
+document.getElementById("model-orta-ustu").addEventListener("change", (e) => {
+  modelRiski.sadeceOrtaUstuAyarla(e.target.checked);
+  lejantGuncelle();
+});
+
 // --- Katman Grupları ve Haritaya Başlangıçta Ekleme ---
 const riskNoktalari = clusterGrup; 
 const kritikAlanlar = L.layerGroup(); // Şimdilik boş / yakında
@@ -478,6 +497,10 @@ const lejantBolumleri = [
       <strong>Risk Yoğunluğu</strong>
       <div class="lejant-gradyan" style="background: linear-gradient(90deg, #3b82f6, #eab308, #f97316, #dc2626)"></div>
       <div class="lejant-gradyan-etiket"><span>Düşük</span><span>Kritik</span></div>`
+  },
+  {
+    aktifMi: () => map.hasLayer(modelRiski.katman),
+    html: () => modelRiski.lejantHtml()
   },
   {
     aktifMi: () => map.hasLayer(egimKatmani),
@@ -521,6 +544,7 @@ const katmanEslesme = {
   "yol-orman": yolKatmanlari.orman,
   "heatmap": heatmapKatmani,
   "egim": egimKatmani,
+  "model": modelRiski.katman,
   "rota": rotaKatmani
 };
 
@@ -751,6 +775,11 @@ function popupIcerigi(bolge, kategori) {
 
         ${araziHTML}
 
+        <div class="model-degerlendirme" data-lat="${bolge.lat}" data-lon="${bolge.lon}">
+          <h4>Model Değerlendirmesi</h4>
+          <div class="model-degerlendirme-icerik">Yükleniyor…</div>
+        </div>
+
         <div class="last-update">${zamanMetni}</div>
       </div>
     </div>
@@ -762,7 +791,23 @@ map.on('popupopen', (e) => {
   popupAcikMi = true;
   lucide.createIcons();
   demEgiminiDoldur(e.popup.getElement());
+  modelDegerlendirmesiniDoldur(e.popup.getElement());
 });
+
+// Popup'taki "Model Değerlendirmesi" — /risk (model_v1, kapsam dışıysa kural
+// tabanlı yedek ve nedeni).
+async function modelDegerlendirmesiniDoldur(kok) {
+  const alan = kok && kok.querySelector(".model-degerlendirme");
+  if (!alan) return;
+  const icerik = alan.querySelector(".model-degerlendirme-icerik");
+  try {
+    const r = await ModelRiski.noktaDegerlendirmesi(alan.dataset.lat, alan.dataset.lon);
+    const { ana, alt } = ModelRiski.degerlendirmeMetni(r);
+    icerik.innerHTML = `<strong>${ana}</strong>${alt ? `<span>${alt}</span>` : ""}`;
+  } catch {
+    icerik.textContent = "Model servisine ulaşılamadı.";
+  }
+}
 
 // Popup'taki "DEM: …" alanını doldur — 5 noktalı API eğimi ile DEM eğimini
 // yan yana göstermek (Plan, Hafta 7: iki yöntemin karşılaştırılması).
@@ -889,9 +934,59 @@ async function istatistikleriGetir() {
   }
 }
 
+// --- Dashboard: Risk modeli kartı (/model-karti) + risk haritası özeti ---
+let modelKartiOnbellek = null;
+
+function tarihMetni(tarih) {
+  return new Date(tarih).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+async function dashboardModelGuncelle() {
+  const kutu = document.getElementById("dash-model");
+  if (!modelKartiOnbellek) {
+    try {
+      modelKartiOnbellek = await Api.modelKarti();
+    } catch (err) {
+      kutu.innerHTML = `<p class="dash-model-bos">Model bilgisine ulaşılamadı (${htmlKacis(err.message)}).</p>`;
+      return;
+    }
+  }
+  const k = modelKartiOnbellek;
+  const test = k.metrikler_test || {};
+  const yillar = k.egitim_yillari || [];
+  const ozet = modelRiski.ozet();
+
+  let haritaHtml = `<p class="dash-model-not">Haritada görmek için Katmanlar → <em>Model Risk Haritası</em>.</p>`;
+  if (ozet) {
+    const satirlar = ModelRiski.SEVIYELER
+      .filter(s => ozet.sayim[s.ad] > 0)
+      .map(s => `<li><span class="lejant-kare" style="background:${s.renk}"></span>${s.ad}<strong>${ozet.sayim[s.ad]}</strong></li>`)
+      .join("");
+    haritaHtml = `
+      <div class="dash-model-alt">Risk haritası (${ozet.gun === 1 ? "yarın" : "bugün"}) · ${ozet.hucreSayisi} hücre</div>
+      <ul class="dash-model-seviyeler">${satirlar}</ul>
+      <p class="dash-model-not">Son güncelleme: ${tarihMetni(ozet.alinma)}${ozet.kapsamDisi ? " · <strong>mevsim dışı</strong>, yalnızca bilgi amaçlı" : ""}</p>`;
+  }
+
+  kutu.innerHTML = `
+    <div class="dash-model-baslik">
+      <strong>${htmlKacis(k.model)}</strong>
+      <span>${htmlKacis((k.algoritma || "").toUpperCase())} · eğitim ${yillar[0] ?? "?"}–${yillar[yillar.length - 1] ?? "?"}</span>
+    </div>
+    <div class="dash-model-metrikler">
+      <div><span>${test.roc_auc != null ? test.roc_auc.toFixed(2) : "—"}</span>ROC-AUC</div>
+      <div><span>${test.lift_ust10 != null ? test.lift_ust10.toFixed(1) + "×" : "—"}</span>Lift @%10</div>
+      <div><span>${test.recall_ust10 != null ? "%" + Math.round(test.recall_ust10 * 100) : "—"}</span>Yakalama @%10</div>
+    </div>
+    <p class="dash-model-not">${k.test_yili ?? ""} test yılı. En riskli %10'luk alarm bütçesi, rastgele seçime göre ${test.lift_ust10 != null ? test.lift_ust10.toFixed(1) : "?"} kat fazla yangın yakalıyor. Kapsam: ${htmlKacis(k.kapsam || "—")}</p>
+    <p class="dash-model-not">Model oluşturma: ${k.olusturma ? tarihMetni(k.olusturma) : "—"}</p>
+    ${haritaHtml}`;
+}
+
 dashboardToggle.addEventListener("click", () => {
   dashboardPaneli.classList.toggle("acik");
   istatistikleriGetir();
+  dashboardModelGuncelle();
   lucide.createIcons();
 });
 
