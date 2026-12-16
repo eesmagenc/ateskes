@@ -237,6 +237,7 @@ async function bolgeleriYukle() {
     bolgeleriTemizle();
     veriKaynaginiAyarla("canli");
     bolgeleriHaritayaYukle(bolgeler);
+    sonGuncellemeyiYaz();
     if (bolgeler.length === 0) {
       Durum.bilgi("bolgeler", "Şu an izlenen bölgede aktif yangın noktası yok.");
     }
@@ -596,6 +597,7 @@ function dashboardTahliyeGuncelle() {
 
 function senaryoDegisti(aktif) {
   tahliyeListesiTumu = false;
+  if (!aktif?.degisim) senaryoOynatmayiDurdur();
   // Planlanan rota senaryoya bağlı — senaryo değişince sıfırla, "Rotalar" katmanıyla birlikte görünsün
   rotaPlanlama.temizle();
   if (aktif) senaryo.katmanlar.rotalar.addLayer(rotaPlanlama.katman);
@@ -643,6 +645,7 @@ function senaryoDetayiniCiz(aktif) {
       <h4>Beklenen davranış</h4>
       <p>${htmlKacis(aktif.beklenen)}</p>
     </div>
+    ${aktif.degisim ? dinamikBolumHtml(aktif) : ""}
     ${yanginHtml}
     <div class="senaryo-bolum">
       <h4>Kritik alanlar</h4>
@@ -658,12 +661,86 @@ function senaryoDetayiniCiz(aktif) {
       <ol class="tahliye-liste" id="tahliye-liste"></ol>
     </div>`;
 
+  kutu.querySelectorAll('input[name="senaryo-asama"]').forEach(r =>
+    r.addEventListener("change", () => { senaryoOynatmayiDurdur(); senaryo.asamaSec(r.value); }));
+  document.getElementById("senaryo-oynat")?.addEventListener("click", senaryoOynat);
+
   kutu.querySelectorAll("[data-tahliye-durum]").forEach(cb => cb.addEventListener("change", () => {
     const secili = [...kutu.querySelectorAll("[data-tahliye-durum]:checked")].map(c => c.dataset.tahliyeDurum);
     senaryo.durumlariGoster(secili);
     tahliyeListesiniCiz(aktif);
   }));
   tahliyeListesiniCiz(aktif);
+}
+
+// --- Dinamik senaryo: önce / sonra ---
+function dinamikBolumHtml(aktif) {
+  const d = aktif.degisim;
+  const ruzgarMetni = r => r.yon == null ? "—" : `${r.hiz} km/s, ${yonKisaltma(r.yon)}'den`;
+  const planMetni = m => m ? `${htmlKacis(m.istasyon || "İtfaiye")} · ${Senaryo.km(m.uzunluk_m)}, ${Senaryo.dk(m.sure_dk)}` : "—";
+  const mo = d.mudahale.once, ms = d.mudahale.sonra;
+  let mudahaleNeden = "";
+  if (mo && ms) {
+    if (mo.istasyon !== ms.istasyon) {
+      mudahaleNeden = `Rüzgar yönü değişince yangının arka (rüzgar üstü) tarafı da değişti; artık ${htmlKacis(ms.istasyon)} daha hızlı ve güvenli ulaşıyor.`;
+    } else if (Math.abs(mo.uzunluk_m - ms.uzunluk_m) > 50) {
+      mudahaleNeden = "Yeni tehdit alanına göre rota yeniden hesaplandı.";
+    } else {
+      mudahaleNeden = "Müdahale rotası aynı kaldı.";
+    }
+    if (mo.maks_tehdit != null && ms.maks_tehdit != null) {
+      mudahaleNeden += ` Rota üzerindeki en yüksek yangın tehdidi %${Math.round(mo.maks_tehdit * 100)} → %${Math.round(ms.maks_tehdit * 100)}.`;
+    }
+  }
+  const sayimMetni = sy => `${sy.ACIL} acil · ${sy.HAZIRLIK} hazırlık`;
+  const alanlarHtml = d.alanlar.map(k => {
+    const once = Senaryo.DURUM[k.onceki_durum], sonra = Senaryo.DURUM[k.durum];
+    return `<li><span>${htmlKacis(Senaryo.alanAdi(k))}</span>
+      <span class="durum-gecis"><b style="color:${once.renk}">${once.etiket}</b> → <b style="color:${sonra.renk}">${sonra.etiket}</b></span></li>`;
+  }).join("");
+
+  return `
+    <div class="senaryo-bolum dinamik-bolum">
+      <h4>Zaman</h4>
+      <div class="dinamik-kontrol">
+        <div class="segment" role="radiogroup" aria-label="Senaryo aşaması">
+          <label><input type="radio" name="senaryo-asama" value="once" ${aktif.asama === "once" ? "checked" : ""}><span>Şimdi</span></label>
+          <label><input type="radio" name="senaryo-asama" value="sonra" ${aktif.asama === "sonra" ? "checked" : ""}><span>1 saat sonra</span></label>
+        </div>
+        <button type="button" id="senaryo-oynat" class="durum-buton">${senaryoOynatmaZamanlayici ? "Durdur" : "▶ Oynat"}</button>
+      </div>
+      <h4>1 saatte ne değişti?</h4>
+      <ul class="degisim-liste">
+        <li><span>Rüzgar</span><span>${ruzgarMetni(d.ruzgar.once)} → <b>${ruzgarMetni(d.ruzgar.sonra)}</b></span></li>
+        ${d.yeniYanginlar.map(y => `<li><span>Yeni yangın</span><span><b>${htmlKacis(y.ad)}</b></span></li>`).join("")}
+        <li><span>Kritik alanlar</span><span>${sayimMetni(d.sayim.once)} → <b>${sayimMetni(d.sayim.sonra)}</b></span></li>
+        <li class="degisim-blok"><span>Müdahale planı</span><span>${planMetni(mo)}<br>→ <b>${planMetni(ms)}</b></span></li>
+      </ul>
+      ${mudahaleNeden ? `<p class="degisim-neden">${mudahaleNeden}</p>` : ""}
+      ${alanlarHtml ? `<h4>Durumu değişen alanlar (${d.alanlar.length})</h4><ul class="degisim-alanlar">${alanlarHtml}</ul>
+        <p class="dash-model-not">Haritada beyaz kesikli halkayla işaretli (1 saat sonra görünümünde).</p>` : ""}
+    </div>`;
+}
+
+// "Oynat": önce şimdiki durumu, birkaç saniye sonra 1 saat sonrasını göster
+let senaryoOynatmaZamanlayici = null;
+
+function senaryoOynatmayiDurdur() {
+  if (senaryoOynatmaZamanlayici) clearTimeout(senaryoOynatmaZamanlayici);
+  senaryoOynatmaZamanlayici = null;
+}
+
+function senaryoOynat() {
+  if (senaryoOynatmaZamanlayici) {
+    senaryoOynatmayiDurdur();
+    senaryoDetayiniCiz(senaryo.aktif());
+    return;
+  }
+  senaryoOynatmaZamanlayici = setTimeout(() => {
+    senaryoOynatmaZamanlayici = null;
+    senaryo.asamaSec("sonra");
+  }, 3500);
+  senaryo.asamaSec("once");
 }
 
 // Kritik alanlar tahliye sırasıyla; haritada gizlenen durumlar listede de gizlenir.
@@ -1256,6 +1333,28 @@ dashboardToggle.addEventListener("click", () => {
   dashboardTahliyeGuncelle();
   lucide.createIcons();
 });
+
+// --- Periyodik yenileme ---
+// Backend hava/risk verisini 30 dakikada bir tazeliyor; arayüz 5 dakikada bir
+// kontrol eder. Sekme arka plandaysa veya kullanıcı bir popup okuyorsa o tur
+// atlanır (marker'lar yenilenince açık popup kapanmasın diye).
+const YENILEME_ARALIGI_MS = 5 * 60 * 1000;
+
+function sonGuncellemeyiYaz() {
+  const alan = document.getElementById("son-guncelleme");
+  const saat = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  alan.textContent = `↻ ${saat}`;
+  alan.hidden = false;
+}
+
+async function periyodikYenile() {
+  if (document.hidden || popupAcikMi) return;
+  await bolgeleriYukle();
+  await modelRiski.yenile();
+  if (dashboardPaneli.classList.contains("acik")) istatistikleriGetir();
+}
+
+setInterval(periyodikYenile, YENILEME_ARALIGI_MS);
 
 // --- Başlangıç: tüm sabitler tanımlandıktan sonra veriyi çek ---
 bolgeleriYukle();

@@ -28,6 +28,35 @@ const Senaryo = (() => {
     rota_tahliye: { renk: "#4ade80", kalinlik: 2.5, kesikli: "2 5", etiket: "Tahliye rotası" }
   };
 
+  // Dinamik senaryoların temel ("önce") senaryosu. senaryolar.py'de "temel"
+  // alanında tanımlı ama /senaryolar yanıtında yok, bu yüzden burada tutuluyor.
+  const DINAMIK_TEMEL = { dinamik_ruzgar_donusu: "yuksek_risk" };
+
+  function alanAnahtari(p) {
+    return `${p.isim}|${p.tip}|${(+p.lat).toFixed(5)}|${(+p.lon).toFixed(5)}`;
+  }
+
+  // Önce / sonra karşılaştırması (Sultan'ın senaryolar.py'deki dinamik raporuyla aynı mantık)
+  function degisimHesapla(once, sonra) {
+    const onceAlanlar = new Map(once.kritikler.map(k => [alanAnahtari(k), k]));
+    const alanlar = sonra.kritikler
+      .filter(k => onceAlanlar.has(alanAnahtari(k)) && onceAlanlar.get(alanAnahtari(k)).durum !== k.durum)
+      .map(k => ({ ...k, onceki_durum: onceAlanlar.get(alanAnahtari(k)).durum }));
+    const onceYangin = once.yanginlar[0] || {};
+    const sonraYangin = sonra.yanginlar.find(y => y.ad === onceYangin.ad) || sonra.yanginlar[0] || {};
+    const onceAdlar = new Set(once.yanginlar.map(y => y.ad));
+    return {
+      alanlar,
+      ruzgar: {
+        once: { hiz: onceYangin.ruzgar_hizi, yon: onceYangin.ruzgar_yonu },
+        sonra: { hiz: sonraYangin.ruzgar_hizi, yon: sonraYangin.ruzgar_yonu }
+      },
+      yeniYanginlar: sonra.yanginlar.filter(y => !onceAdlar.has(y.ad)),
+      mudahale: { once: once.mudahale, sonra: sonra.mudahale },
+      sayim: { once: once.sayim, sonra: sonra.sayim }
+    };
+  }
+
   function kacis(metin) {
     return String(metin ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
@@ -256,14 +285,47 @@ const Senaryo = (() => {
     }
 
     async function sec(id) {
-      const [senaryolar, geojson] = await Promise.all([listeGetir(), Api.senaryo(id), pilotGetir()]);
+      const temelId = DINAMIK_TEMEL[id];
+      const [senaryolar, geojson, , temelGeojson] = await Promise.all([
+        listeGetir(), Api.senaryo(id), pilotGetir(), temelId ? Api.senaryo(temelId) : null
+      ]);
       const bilgi = senaryolar.find(s => s.id === id) || { id, baslik: id, beklenen: "" };
-      aktif = { ...bilgi, geojson, ozet: ozetCikar(geojson) };
+      aktif = { ...bilgi, geojson, ozet: ozetCikar(geojson), asama: null, asamalar: null, degisim: null };
+      if (temelGeojson) {
+        const once = { geojson: temelGeojson, ozet: ozetCikar(temelGeojson) };
+        const sonra = { geojson, ozet: aktif.ozet };
+        aktif.asamalar = { once, sonra };
+        aktif.asama = "sonra";
+        aktif.degisim = degisimHesapla(once.ozet, sonra.ozet);
+      }
       ciz(geojson);
+      degisenleriIsaretle();
       const sinir = L.geoJSON(geojson).getBounds();
       if (sinir.isValid()) map.fitBounds(sinir.pad(0.08), { maxZoom: 14 });
       if (degisince) degisince(aktif);
       return aktif;
+    }
+
+    // Dinamik senaryoda durumu değişen alanların etrafına halka
+    function degisenleriIsaretle() {
+      if (!aktif?.degisim || aktif.asama !== "sonra") return;
+      aktif.degisim.alanlar.forEach(k => {
+        L.circleMarker([k.lat, k.lon], {
+          radius: 12, color: "#fff", weight: 1.5, dashArray: "3 3", fill: false, interactive: false,
+          className: "degisen-alan-halka"
+        }).addTo(katmanlar.kritik);
+      });
+    }
+
+    // Dinamik senaryoda "önce" / "sonra" aşaması arasında geç
+    function asamaSec(asama) {
+      if (!aktif?.asamalar || !aktif.asamalar[asama]) return;
+      aktif.asama = asama;
+      aktif.geojson = aktif.asamalar[asama].geojson;
+      aktif.ozet = aktif.asamalar[asama].ozet;
+      ciz(aktif.geojson);
+      degisenleriIsaretle();
+      if (degisince) degisince(aktif);
     }
 
     function kapat() {
@@ -291,6 +353,7 @@ const Senaryo = (() => {
       kapat,
       kritikAlanaGit,
       durumlariGoster,
+      asamaSec,
       gorunenDurumlar: () => new Set(gorunenDurumlar),
       aktif: () => aktif,
       lejantHtml() {
