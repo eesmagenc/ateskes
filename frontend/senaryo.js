@@ -116,6 +116,14 @@ const Senaryo = (() => {
     let pilotBilgi = null;
     let aktif = null; // { id, baslik, beklenen, geojson, ozet }
 
+    // Senaryo seçilince haritayı yumuşak bir uçuşla bölgeye götür
+    // (hareket azaltma tercihinde doğrudan atla)
+    function bolgeyeGit(sinir) {
+      const secenek = { padding: [30, 30], maxZoom: 14 };
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) map.fitBounds(sinir, secenek);
+      else map.flyToBounds(sinir, { ...secenek, duration: 1.4 });
+    }
+
     async function listeGetir() {
       if (!liste) liste = await Api.senaryolar();
       return liste;
@@ -340,7 +348,7 @@ const Senaryo = (() => {
       degisenleriIsaretle();
       tehditCiz();
       const sinir = L.geoJSON(geojson).getBounds();
-      if (sinir.isValid()) map.fitBounds(sinir.pad(0.08), { maxZoom: 14 });
+      if (sinir.isValid()) bolgeyeGit(sinir);
       if (degisince) degisince(aktif);
       return aktif;
     }
@@ -402,7 +410,7 @@ const Senaryo = (() => {
       ciz(geojson);
       tehditCiz();
       const sinir = L.geoJSON(geojson).getBounds();
-      if (sinir.isValid()) map.fitBounds(sinir.pad(0.08), { maxZoom: 14 });
+      if (sinir.isValid()) bolgeyeGit(sinir);
       if (degisince) degisince(aktif);
       return aktif;
     }

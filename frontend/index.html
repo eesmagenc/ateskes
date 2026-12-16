@@ -288,6 +288,23 @@
 
         <div id="harita-lejant" class="harita-lejant" aria-label="Harita açıklaması"></div>
 
+        <div id="simulasyon-cubugu" class="simulasyon-cubugu" hidden role="group" aria-label="Senaryo simülasyonu">
+            <button type="button" id="sim-oynat" class="sim-oynat" aria-label="Simülasyonu oynat">▶</button>
+            <div class="sim-orta">
+                <div class="sim-ust">
+                    <span id="sim-zaman" class="sim-zaman">T+0 dk</span>
+                    <span id="sim-ozet" class="sim-ozet"></span>
+                </div>
+                <input type="range" id="sim-kaydirici" min="0" max="180" step="1" value="0" aria-label="Simülasyon zamanı (dakika)">
+                <div class="sim-olcek" aria-hidden="true"><span>0</span><span>1 sa</span><span>2 sa</span><span>3 sa</span></div>
+            </div>
+            <div class="segment sim-hiz" role="radiogroup" aria-label="Oynatma hızı">
+                <label><input type="radio" name="sim-hiz" value="1" checked><span>1×</span></label>
+                <label><input type="radio" name="sim-hiz" value="2"><span>2×</span></label>
+                <label><input type="radio" name="sim-hiz" value="4"><span>4×</span></label>
+            </div>
+        </div>
+
         <div id="durum-seridi" class="durum-seridi" hidden aria-live="polite"></div>
         <div id="yukleme-gostergesi" class="yukleme-gostergesi" hidden role="status">
             <span class="yukleme-spinner" aria-hidden="true"></span>
@@ -307,6 +324,7 @@
     <script src="model.js"></script>
     <script src="senaryo.js"></script>
     <script src="rota.js"></script>
+    <script src="simulasyon.js"></script>
     <script src="mockData.js"></script>
     <script src="app.js"></script>
 </body>

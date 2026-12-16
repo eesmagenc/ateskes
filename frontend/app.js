@@ -501,6 +501,41 @@ const senaryoPaneli = document.getElementById("senaryo-paneli");
 const senaryoToggle = document.getElementById("senaryo-toggle");
 const senaryo = Senaryo.olustur(map, { degisince: senaryoDegisti });
 const rotaPlanlama = RotaPlanlama.olustur(map, senaryo);
+const simulasyon = Simulasyon.olustur(map, { degisince: simulasyonCubugunuGuncelle });
+
+// --- Simülasyon oynatma çubuğu ---
+function simulasyonCubugunuGuncelle(o) {
+  const cubuk = document.getElementById("simulasyon-cubugu");
+  cubuk.hidden = !o;
+  document.body.classList.toggle("simulasyon-acik", !!o);
+  if (!o) return;
+  const buton = document.getElementById("sim-oynat");
+  buton.textContent = o.oynuyor ? "❚❚" : (o.zaman >= o.sure ? "↺" : "▶");
+  buton.setAttribute("aria-label", o.oynuyor ? "Duraklat" : o.zaman >= o.sure ? "Baştan oynat" : "Simülasyonu oynat");
+  const dk = Math.round(o.zaman);
+  document.getElementById("sim-zaman").textContent = dk >= 60 ? `T+${Math.floor(dk / 60)} sa ${dk % 60} dk` : `T+${dk} dk`;
+  const kaydirici = document.getElementById("sim-kaydirici");
+  if (document.activeElement !== kaydirici) kaydirici.value = dk;
+  const parcalar = [];
+  if (o.itfaiyeKalan != null) parcalar.push(o.itfaiyeKalan > 0 ? `🚒 varışa ${o.itfaiyeKalan} dk` : "🚒 müdahalede");
+  if (o.alanSayisi) {
+    parcalar.push(`<b class="sim-yesil">✓ ${o.sayim.tahliye}</b> tahliye`);
+    parcalar.push(`<b class="sim-kirmizi">! ${o.sayim.ulasti}</b> yangın ulaştı`);
+  }
+  document.getElementById("sim-ozet").innerHTML = parcalar.join(" · ");
+}
+
+document.getElementById("sim-oynat").addEventListener("click", () => {
+  const o = simulasyon.ozet();
+  if (!o) return;
+  if (o.oynuyor) simulasyon.durdur(); else simulasyon.oynat();
+});
+document.getElementById("sim-kaydirici").addEventListener("input", (e) => {
+  simulasyon.durdur();
+  simulasyon.zamanAyarla(+e.target.value);
+});
+document.querySelectorAll('input[name="sim-hiz"]').forEach(r =>
+  r.addEventListener("change", () => simulasyon.hizAyarla(+r.value)));
 
 function senaryoKatmanlariniGoster(goster) {
   [["senaryo-tehdit", senaryo.katmanlar.tehdit], ["senaryo-yayilim", senaryo.katmanlar.yayilim], ["kritik-alanlar", senaryo.katmanlar.kritik], ["senaryo-rotalar", senaryo.katmanlar.rotalar]]
@@ -620,6 +655,8 @@ function senaryoDegisti(aktif) {
   // Planlanan rota senaryoya bağlı — senaryo değişince sıfırla, "Rotalar" katmanıyla birlikte görünsün
   rotaPlanlama.temizle();
   if (aktif) senaryo.katmanlar.rotalar.addLayer(rotaPlanlama.katman);
+  simulasyon.hazirla(aktif);
+  if (aktif) map.addLayer(simulasyon.katman); else map.removeLayer(simulasyon.katman);
   senaryoKatmanlariniGoster(!!aktif);
   senaryoSecicisiniCiz();
   senaryoDetayiniCiz(aktif);
@@ -859,7 +896,10 @@ const lejantBolumleri = [
   },
   {
     aktifMi: () => !!senaryo.aktif() && Object.values(senaryo.katmanlar).some(k => map.hasLayer(k)),
-    html: () => senaryo.lejantHtml() + (rotaPlanlama.katman.getLayers().length > 2
+    html: () => senaryo.lejantHtml() + `
+      <div class="lejant-satir"><span class="lejant-sim tahliye">✓</span>Simülasyon: tahliye edildi</div>
+      <div class="lejant-satir"><span class="lejant-sim ulasti">!</span>Simülasyon: yangın önce ulaştı</div>
+      <div class="lejant-satir"><span class="lejant-sim arac"></span>Tahliye aracı</div>` + (rotaPlanlama.katman.getLayers().length > 2
       ? '<div class="lejant-satir"><span class="yol-cizgi" style="background:#c084fc"></span>Planlanan rota (A → B)</div>'
       : "")
   }
