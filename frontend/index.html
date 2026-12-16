@@ -66,6 +66,43 @@
 
             <div class="panel-bolum-ayrac"></div>
 
+            <div class="filtre-baslik-satir">
+                <h3>Detaylı Filtre</h3>
+                <button type="button" id="filtre-sifirla" class="filtre-sifirla" hidden>Sıfırla</button>
+            </div>
+
+            <label class="toggle-satir" title="Öncelik skoru ≥ %90 olan bölgeler: en yakın kritik alanı hastane, huzurevi veya okul olanlar">
+                <span>Hastane / okul çevresi</span>
+                <input type="checkbox" id="filtre-kritik-alan">
+                <span class="toggle-switch"></span>
+            </label>
+
+            <div class="filtre-alt-grup">
+                <span class="filtre-etiket" id="etiket-yayilma">Yayılma hızı</span>
+                <div class="filtre-cipler" role="group" aria-labelledby="etiket-yayilma">
+                    <label class="filtre-cip"><input type="checkbox" data-yayilma="yavas" checked><span>Yavaş</span></label>
+                    <label class="filtre-cip"><input type="checkbox" data-yayilma="orta" checked><span>Orta</span></label>
+                    <label class="filtre-cip"><input type="checkbox" data-yayilma="hizli" checked><span>Hızlı</span></label>
+                </div>
+            </div>
+
+            <div class="filtre-alt-grup">
+                <label class="filtre-etiket" for="filtre-oncelik">Min. öncelik <output id="deger-oncelik">%0</output></label>
+                <input type="range" id="filtre-oncelik" class="filtre-kaydirici" min="0" max="100" step="5" value="0">
+            </div>
+            <div class="filtre-alt-grup">
+                <label class="filtre-etiket" for="filtre-tahliye">Min. tahliye skoru <output id="deger-tahliye">%0</output></label>
+                <input type="range" id="filtre-tahliye" class="filtre-kaydirici" min="0" max="100" step="5" value="0">
+            </div>
+            <div class="filtre-alt-grup">
+                <label class="filtre-etiket" for="filtre-egim">Min. eğim <output id="deger-egim">0°</output></label>
+                <input type="range" id="filtre-egim" class="filtre-kaydirici" min="0" max="35" step="1" value="0">
+            </div>
+
+            <p class="filtre-ozet" id="filtre-ozet" aria-live="polite"></p>
+
+            <div class="panel-bolum-ayrac"></div>
+
             <h3>Katmanlar</h3>
             <div class="katman-grup">
                 <label class="katman-satir">

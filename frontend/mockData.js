@@ -1,10 +1,14 @@
+// Backend'e ulaşılamadığında gösterilen ÖRNEK veri.
+// Alanlar ortak veri sözleşmesiyle (README / API_DOKUMANTASYON.md) birebir aynı.
+// Değerler sabit — her açılışta aynı görünür, filtreler demoda tutarlı çalışır.
+// guncelleme_dk_once: guncelleme_zamani bu kadar dakika önceye ayarlanır.
 const mockBolgeler = [
-  { bolge_id: "mugla_marmaris_01", ad: "Marmaris Kıyı Bölgesi", lat: 36.8550, lon: 28.2745, risk_skoru: 0.85, oncelik_skoru: 0.90, tahliye_skoru: 0.72 },
-  { bolge_id: "mugla_fethiye_01", ad: "Fethiye Merkez", lat: 36.6217, lon: 29.1164, risk_skoru: 0.42, oncelik_skoru: 0.55, tahliye_skoru: 0.38 },
-  { bolge_id: "mugla_bodrum_01", ad: "Bodrum Yarımadası", lat: 37.0344, lon: 27.4305, risk_skoru: 0.15, oncelik_skoru: 0.30, tahliye_skoru: 0.12 },
-  { bolge_id: "mugla_koycegiz_01", ad: "Köyceğiz Gölü Çevresi", lat: 36.9633, lon: 28.6889, risk_skoru: 0.68, oncelik_skoru: 0.60, tahliye_skoru: 0.55 },
-  { bolge_id: "mugla_dalaman_01", ad: "Dalaman Ova", lat: 36.7669, lon: 28.7972, risk_skoru: 0.30, oncelik_skoru: 0.40, tahliye_skoru: 0.25 },
-  { bolge_id: "mugla_milas_01", ad: "Milas Ormanları", lat: 37.3164, lon: 27.7847, risk_skoru: 0.92, oncelik_skoru: 0.85, tahliye_skoru: 0.80 },
-  { bolge_id: "mugla_ortaca_01", ad: "Ortaca", lat: 36.8394, lon: 28.7594, risk_skoru: 0.25, oncelik_skoru: 0.35, tahliye_skoru: 0.20 },
-  { bolge_id: "mugla_datca_01", ad: "Datça Yarımadası", lat: 36.7300, lon: 27.6889, risk_skoru: 0.10, oncelik_skoru: 0.20, tahliye_skoru: 0.08 }
+  { bolge_id: "mugla_marmaris_01", ad: "Marmaris Kıyı Bölgesi", lat: 36.8550, lon: 28.2745, risk_skoru: 0.85, oncelik_skoru: 0.90, tahliye_skoru: 0.72, yangin_yonu_derece: 315, yayilma_hizi: "hizli", yukseklik_metre: 120, egim_derece: 18.6, guncelleme_dk_once: 4 },
+  { bolge_id: "mugla_fethiye_01", ad: "Fethiye Merkez", lat: 36.6217, lon: 29.1164, risk_skoru: 0.42, oncelik_skoru: 1.00, tahliye_skoru: 0.38, yangin_yonu_derece: 200, yayilma_hizi: "orta", yukseklik_metre: 35, egim_derece: 4.2, guncelleme_dk_once: 12 },
+  { bolge_id: "mugla_bodrum_01", ad: "Bodrum Yarımadası", lat: 37.0344, lon: 27.4305, risk_skoru: 0.15, oncelik_skoru: 0.80, tahliye_skoru: 0.12, yangin_yonu_derece: 0, yayilma_hizi: "yavas", yukseklik_metre: 60, egim_derece: 6.5, guncelleme_dk_once: 7 },
+  { bolge_id: "mugla_koycegiz_01", ad: "Köyceğiz Gölü Çevresi", lat: 36.9633, lon: 28.6889, risk_skoru: 0.68, oncelik_skoru: 0.70, tahliye_skoru: 0.55, yangin_yonu_derece: 290, yayilma_hizi: "orta", yukseklik_metre: 210, egim_derece: 14.1, guncelleme_dk_once: 18 },
+  { bolge_id: "mugla_dalaman_01", ad: "Dalaman Ova", lat: 36.7669, lon: 28.7972, risk_skoru: 0.30, oncelik_skoru: 0.50, tahliye_skoru: 0.25, yangin_yonu_derece: 225, yayilma_hizi: "yavas", yukseklik_metre: 15, egim_derece: 2.1, guncelleme_dk_once: 22 },
+  { bolge_id: "mugla_milas_01", ad: "Milas Ormanları", lat: 37.3164, lon: 27.7847, risk_skoru: 0.92, oncelik_skoru: 0.95, tahliye_skoru: 0.80, yangin_yonu_derece: 20, yayilma_hizi: "hizli", yukseklik_metre: 480, egim_derece: 27.3, guncelleme_dk_once: 2 },
+  { bolge_id: "mugla_ortaca_01", ad: "Ortaca", lat: 36.8394, lon: 28.7594, risk_skoru: 0.25, oncelik_skoru: 0.90, tahliye_skoru: 0.20, yangin_yonu_derece: 180, yayilma_hizi: "orta", yukseklik_metre: 25, egim_derece: 3.4, guncelleme_dk_once: 15 },
+  { bolge_id: "mugla_datca_01", ad: "Datça Yarımadası", lat: 36.7300, lon: 27.6889, risk_skoru: 0.10, oncelik_skoru: 0.70, tahliye_skoru: 0.08, yangin_yonu_derece: 330, yayilma_hizi: "yavas", yukseklik_metre: 340, egim_derece: 21.0, guncelleme_dk_once: 28 }
 ];

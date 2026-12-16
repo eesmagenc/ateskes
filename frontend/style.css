@@ -1558,3 +1558,97 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
 @media (prefers-reduced-motion: reduce) {
   .yukleme-spinner { animation-duration: 2.4s; }
 }
+
+/* =========================================================
+   DETAYLI FİLTRE (öncelik / tahliye / eğim / yayılma)
+   ========================================================= */
+#filtre-paneli {
+  max-height: calc(100% - 112px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.filtre-baslik-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.filtre-baslik-satir h3 { margin-bottom: 10px; }
+
+.filtre-sifirla {
+  font: inherit;
+  font-size: 11px;
+  color: #fb923c;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0 0 10px;
+}
+.filtre-sifirla:hover { text-decoration: underline; }
+.filtre-sifirla[hidden] { display: none; }
+
+.filtre-alt-grup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.filtre-etiket {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #c7cbd1;
+}
+.filtre-etiket output {
+  color: #fff;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.filtre-kaydirici {
+  width: 100%;
+  margin: 0;
+  accent-color: #e8590c;
+  cursor: pointer;
+}
+
+.filtre-cipler {
+  display: flex;
+  gap: 6px;
+}
+.filtre-cip {
+  flex: 1;
+  cursor: pointer;
+}
+.filtre-cip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.filtre-cip span {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  padding: 4px 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #9aa0a6;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.filtre-cip input:checked + span {
+  background: rgba(232, 89, 12, 0.22);
+  border-color: rgba(232, 89, 12, 0.6);
+  color: #fff;
+}
+.filtre-cip input:focus-visible + span {
+  outline: 2px solid #38bdf8;
+  outline-offset: 1px;
+}
+
+.filtre-ozet {
+  margin: 12px 0 0;
+  font-size: 11px;
+  color: #9aa0a6;
+}
+#filtre-kritik-alan:checked + .toggle-switch { background: rgba(56, 189, 248, 0.55); }

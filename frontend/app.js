@@ -9,17 +9,13 @@ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=c
 }).addTo(map);
 
 
-function bolgeEkVerileriniUret(bolge) {
-
-  bolge.yangin_yonu_derece = Math.floor(Math.random() * 360);
-  bolge.yayilma_hizi = ["yavas", "orta", "hizli"][Math.floor(Math.random() * 3)];
-  bolge.yukseklik_metre = Math.floor(Math.random() * 600) + 50;
-  bolge.egim_derece = +(Math.random() * 30 + 2).toFixed(1);
-
-  const guncelleme = new Date();
-
-  guncelleme.setMinutes(guncelleme.getMinutes() - Math.floor(Math.random() * 30));
-  bolge.guncelleme_zamani = guncelleme.toISOString();
+// Örnek verinin güncelleme zamanını "şu andan X dk önce" olarak ayarla
+function ornekBolgeleriHazirla() {
+  const simdi = Date.now();
+  return mockBolgeler.map(({ guncelleme_dk_once, ...bolge }) => ({
+    ...bolge,
+    guncelleme_zamani: new Date(simdi - guncelleme_dk_once * 60000).toISOString()
+  }));
 }
 
 
@@ -163,7 +159,9 @@ function bolgeleriHaritayaYukle(bolgeler) {
     }
   });
 
-  geojsonKatmani.eachLayer(layer => clusterGrup.addLayer(layer));
+  // Marker'lar doğrudan değil, aktif filtrelerden geçirilerek eklenir —
+  // "Tekrar dene" ile veri yenilendiğinde de seçili filtreler korunur.
+  filtreleriUygula();
 
   const heatPuanlari = bolgeler
     .filter(b => typeof b.risk_skoru === "number")
@@ -230,9 +228,8 @@ async function bolgeleriYukle() {
   } catch (err) {
     console.warn("Bölge verisine ulaşılamadı, örnek veri kullanılıyor:", err.message);
     bolgeleriTemizle();
-    mockBolgeler.forEach(bolgeEkVerileriniUret);
     veriKaynaginiAyarla("ornek");
-    bolgeleriHaritayaYukle(mockBolgeler);
+    bolgeleriHaritayaYukle(ornekBolgeleriHazirla());
     Durum.hata("bolgeler", `Canlı veri alınamadı: ${err.message}. Örnek veri gösteriliyor.`, bolgeleriYukle);
   } finally {
     Durum.yuklemeBitti("bolgeler");
@@ -539,37 +536,108 @@ document.addEventListener('click', (e) => {
   dashboardPaneli.classList.remove('acik');
 }, true);
 
-function filtreleriUygula() {
-  const checkboxlar = document.querySelectorAll('#filtre-paneli input[data-risk]');
-  const aktifKategoriler = [];
+// --- Filtreler ---
+// Risk kategorisi + detaylı filtreler (kritik alan çevresi, yayılma hızı,
+// min. öncelik / tahliye / eğim). Bir alan backend'den boş gelirse:
+// ilgili filtre varsayılandaysa bölge gösterilir, filtre daraltılmışsa gizlenir.
+const KRITIK_ALAN_ONCELIK_ESIGI = 0.9; // hastane 1.0, huzurevi 0.95, okul 0.9 (hesaplamalar.py)
 
-  checkboxlar.forEach(cb => {
-    if (cb.checked) aktifKategoriler.push(cb.dataset.risk);
-  });
+function filtreDurumuOku() {
+  const panel = document.getElementById("filtre-paneli");
+  const secili = (secici, alan) =>
+    [...panel.querySelectorAll(secici)].filter(cb => cb.checked).map(cb => cb.dataset[alan]);
+  return {
+    kategoriler: secili("input[data-risk]", "risk"),
+    yayilmaHizlari: secili("input[data-yayilma]", "yayilma"),
+    yayilmaTumu: panel.querySelectorAll("input[data-yayilma]:not(:checked)").length === 0,
+    sadeceKritikAlan: document.getElementById("filtre-kritik-alan").checked,
+    minOncelik: +document.getElementById("filtre-oncelik").value / 100,
+    minTahliye: +document.getElementById("filtre-tahliye").value / 100,
+    minEgim: +document.getElementById("filtre-egim").value
+  };
+}
+
+function enAz(deger, esik) {
+  if (esik <= 0) return true;
+  return typeof deger === "number" && deger >= esik;
+}
+
+function bolgeFiltredenGeciyor(ozellikler, kategori, f) {
+  // Risk skoru eksik bölgeler (gri) risk kategorisi filtresine takılmaz
+  if (kategori !== "veri-yok" && !f.kategoriler.includes(kategori)) return false;
+  if (!f.yayilmaTumu && !f.yayilmaHizlari.includes(ozellikler.yayilma_hizi)) return false;
+  const oncelikEsigi = Math.max(f.minOncelik, f.sadeceKritikAlan ? KRITIK_ALAN_ONCELIK_ESIGI : 0);
+  return enAz(ozellikler.oncelik_skoru, oncelikEsigi)
+    && enAz(ozellikler.tahliye_skoru, f.minTahliye)
+    && enAz(ozellikler.egim_derece, f.minEgim);
+}
+
+function detayliFiltreVarsayilanMi(f) {
+  return f.yayilmaTumu && !f.sadeceKritikAlan && f.minOncelik === 0 && f.minTahliye === 0 && f.minEgim === 0;
+}
+
+function filtreleriUygula() {
+  const f = filtreDurumuOku();
+
+  document.getElementById("deger-oncelik").textContent = `%${Math.round(f.minOncelik * 100)}`;
+  document.getElementById("deger-tahliye").textContent = `%${Math.round(f.minTahliye * 100)}`;
+  document.getElementById("deger-egim").textContent = `${f.minEgim}°`;
 
   clusterGrup.clearLayers();
+  const gecenler = tumMarkerlar.filter(({ ozellikler, kategori }) => bolgeFiltredenGeciyor(ozellikler, kategori, f));
+  clusterGrup.addLayers(gecenler.map(({ marker }) => marker));
 
-  tumMarkerlar.forEach(({ marker, kategori }) => {
-    if (aktifKategoriler.includes(kategori)) {
-      clusterGrup.addLayer(marker);
-    }
-  });
+  const varsayilan = detayliFiltreVarsayilanMi(f) && f.kategoriler.length === 4;
+  document.getElementById("filtre-sifirla").hidden = varsayilan;
+  document.getElementById("filtre-ozet").textContent = varsayilan
+    ? ""
+    : `${tumMarkerlar.length} bölgeden ${gecenler.length} tanesi gösteriliyor.`;
 
   filtreSayilariniGuncelle();
 }
 
+function filtreleriSifirla() {
+  const panel = document.getElementById("filtre-paneli");
+  panel.querySelectorAll("input[data-risk], input[data-yayilma]").forEach(cb => { cb.checked = true; });
+  document.getElementById("filtre-kritik-alan").checked = false;
+  ["filtre-oncelik", "filtre-tahliye", "filtre-egim"].forEach(id => { document.getElementById(id).value = 0; });
+  filtreleriUygula();
+}
 
-document.querySelectorAll('#filtre-paneli input[data-risk]').forEach(cb => {
-  cb.addEventListener('change', filtreleriUygula);
-});
+document.querySelectorAll(
+  "#filtre-paneli input[data-risk], #filtre-paneli input[data-yayilma], #filtre-kritik-alan"
+).forEach(cb => cb.addEventListener("change", filtreleriUygula));
+document.querySelectorAll("#filtre-paneli .filtre-kaydirici")
+  .forEach(k => k.addEventListener("input", filtreleriUygula));
+document.getElementById("filtre-sifirla").addEventListener("click", filtreleriSifirla);
+
+// Popup'taki tek bir skor satırı (etiket + yüzde + ilerleme çubuğu).
+// Değer yoksa "—" yazar, çubuk boş kalır.
+function skorSatiri(etiket, deger, sinif) {
+  const varMi = typeof deger === "number" && !Number.isNaN(deger);
+  const yuzde = varMi ? Math.round(Math.min(Math.max(deger, 0), 1) * 100) : 0;
+  return `
+          <div class="score-item">
+            <div class="score-label">
+              <span>${etiket}</span>
+              <span class="score-value ${sinif}">${varMi ? yuzde + "%" : "—"}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill ${sinif}" style="width: ${yuzde}%"></div>
+            </div>
+          </div>`;
+}
+
 function popupIcerigi(bolge, kategori) {
-  const riskMetni = { yuksek: 'YÜKSEK', kritik: 'KRİTİK', orta: 'ORTA', dusuk: 'DÜŞÜK' };
-  const riskYuzde = Math.round(bolge.risk_skoru * 100);
+  const riskMetni = { yuksek: 'YÜKSEK', kritik: 'KRİTİK', orta: 'ORTA', dusuk: 'DÜŞÜK', 'veri-yok': 'VERİ YOK' };
+  const yuzde = (deger) => typeof deger === 'number' ? Math.round(deger * 100) : null;
+  const riskYuzde = yuzde(bolge.risk_skoru);
   const altBaslikMetni = {
     yuksek: 'Tahliye önceliği yüksek · Kritik alanlara yakın',
     kritik: 'Tahliye önceliği çok yüksek · Yakından izlenmeli',
     orta: 'Yakından izlenmeli · Müdahale hazırlığı önerilir',
-    dusuk: 'Şu an düşük öncelikli · Rutin takip yeterli'
+    dusuk: 'Şu an düşük öncelikli · Rutin takip yeterli',
+    'veri-yok': 'Risk skoru hesaplanamadı · Veri bekleniyor'
   };
   const headerClass = kategori === 'orta' ? 'risk-orta'
   : kategori === 'dusuk' ? 'risk-dusuk'
@@ -627,41 +695,15 @@ function popupIcerigi(bolge, kategori) {
     <span class="header-icon-wrap"><i data-lucide="flame" class="header-icon"></i></span>
       <h3>${htmlKacis(bolgeAdi(bolge))}</h3>
   </div>
-  <span class="risk-badge">${riskMetni[kategori]} · %${riskYuzde}</span>
+  <span class="risk-badge">${riskMetni[kategori]}${riskYuzde == null ? '' : ` · %${riskYuzde}`}</span>
   <p class="popup-subtitle">${altBaslikMetni[kategori]}</p>
 </div>
 
       <div class="popup-body">
         <div class="risk-scores">
-          <div class="score-item">
-            <div class="score-label">
-              <span>Risk Skoru</span>
-              <span class="score-value ${progressClass}">${(bolge.risk_skoru * 100).toFixed(0)}%</span>
-            </div>
-            <div class="progress-bar">
-              <div class="progress-fill ${progressClass}" style="width: ${bolge.risk_skoru * 100}%"></div>
-            </div>
-          </div>
-
-          <div class="score-item">
-            <div class="score-label">
-              <span>Öncelik Skoru</span>
-              <span class="score-value ${progressClass}">${(bolge.oncelik_skoru * 100).toFixed(0)}%</span>
-            </div>
-            <div class="progress-bar">
-              <div class="progress-fill ${progressClass}" style="width: ${bolge.oncelik_skoru * 100}%"></div>
-            </div>
-          </div>
-
-          <div class="score-item">
-            <div class="score-label">
-              <span>Tahliye Skoru</span>
-              <span class="score-value ${progressClass}">${(bolge.tahliye_skoru * 100).toFixed(0)}%</span>
-            </div>
-            <div class="progress-bar">
-              <div class="progress-fill ${progressClass}" style="width: ${bolge.tahliye_skoru * 100}%"></div>
-            </div>
-          </div>
+          ${skorSatiri("Risk Skoru", bolge.risk_skoru, progressClass)}
+          ${skorSatiri("Öncelik Skoru", bolge.oncelik_skoru, progressClass)}
+          ${skorSatiri("Tahliye Skoru", bolge.tahliye_skoru, progressClass)}
         </div>
 
         ${araziHTML}
