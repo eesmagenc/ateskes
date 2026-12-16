@@ -847,12 +847,29 @@ const lejantBolumleri = [
   }
 ];
 
+// Lejant açılıp kapanabilir; dar ekranda haritayı kapatmasın diye kapalı başlar.
+let lejantKapali = window.matchMedia("(max-width: 640px)").matches;
+
 function lejantGuncelle() {
   const kutu = document.getElementById("harita-lejant");
-  kutu.innerHTML = lejantBolumleri
+  const icerik = lejantBolumleri
     .filter(b => b.aktifMi())
     .map(b => `<div class="lejant-bolum">${b.html()}</div>`)
     .join("");
+  if (!icerik) {
+    kutu.innerHTML = "";
+    return;
+  }
+  kutu.classList.toggle("kapali", lejantKapali);
+  kutu.innerHTML = `
+    <button type="button" class="lejant-baslik" aria-expanded="${!lejantKapali}" aria-controls="lejant-icerik">
+      Harita açıklaması <span aria-hidden="true">${lejantKapali ? "▸" : "▾"}</span>
+    </button>
+    <div class="lejant-icerik" id="lejant-icerik" ${lejantKapali ? "hidden" : ""}>${icerik}</div>`;
+  kutu.querySelector(".lejant-baslik").addEventListener("click", () => {
+    lejantKapali = !lejantKapali;
+    lejantGuncelle();
+  });
 }
 
 // --- Katman checkbox'ları (artık filtre panelinin içinde) ---
@@ -1332,6 +1349,27 @@ dashboardToggle.addEventListener("click", () => {
   dashboardModelGuncelle();
   dashboardTahliyeGuncelle();
   lucide.createIcons();
+});
+
+// --- Erişilebilirlik: panel butonlarının aria-expanded değeri panelin gerçek
+// durumunu yansıtsın (panel nereden açılıp kapanırsa kapansın) + Esc ile kapatma ---
+[[filtrePaneli, filtreToggle], [dashboardPaneli, dashboardToggle], [senaryoPaneli, senaryoToggle]]
+  .forEach(([panel, buton]) => {
+    const yansit = () => buton.setAttribute("aria-expanded", String(panel.classList.contains("acik")));
+    new MutationObserver(yansit).observe(panel, { attributes: true, attributeFilter: ["class"] });
+    yansit();
+  });
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (popupAcikMi) {
+    map.closePopup();
+    return;
+  }
+  const acik = [senaryoPaneli, dashboardPaneli, filtrePaneli].find(p => p.classList.contains("acik"));
+  if (!acik) return;
+  acik.classList.remove("acik");
+  ({ "senaryo-paneli": senaryoToggle, "dashboard-paneli": dashboardToggle, "filtre-paneli": filtreToggle })[acik.id].focus();
 });
 
 // --- Periyodik yenileme ---

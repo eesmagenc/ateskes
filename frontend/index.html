@@ -21,7 +21,7 @@
 
 <body>
     <header>
-        <button id="filtre-toggle" aria-label="Filtreler">☰</button>
+        <button id="filtre-toggle" aria-label="Filtreler ve katmanlar" aria-expanded="false" aria-controls="filtre-paneli">☰</button>
         <h1>AteşKes</h1>
         <span id="veri-rozeti" class="veri-rozeti" hidden title="Canlı veriye ulaşılamadı, örnek veri gösteriliyor">Örnek veri</span>
         <div id="stat-serit">
@@ -38,12 +38,12 @@
             <i data-lucide="flask-conical" class="btn-inline-icon"></i>
             <span class="header-buton-metin">Senaryolar</span>
         </button>
-        <button id="dashboard-toggle" aria-label="Özet Panel">
+        <button id="dashboard-toggle" aria-label="Özet istatistikler" aria-expanded="false" aria-controls="dashboard-paneli">
             <i data-lucide="bar-chart-3" class="btn-inline-icon"></i>
         </button>
     </header>
 
-    <div class="ana-govde">
+    <main class="ana-govde">
         <aside id="filtre-paneli">
             <h3>Filtreler</h3>
 
@@ -279,7 +279,7 @@
             </section>
         </aside>
 
-        <div id="map"></div>
+        <div id="map" role="region" aria-label="Yangın risk haritası"></div>
 
         <div id="harita-lejant" class="harita-lejant" aria-label="Harita açıklaması"></div>
 
@@ -288,7 +288,7 @@
             <span class="yukleme-spinner" aria-hidden="true"></span>
             <span class="yukleme-metin">Yükleniyor…</span>
         </div>
-    </div>
+    </main>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>

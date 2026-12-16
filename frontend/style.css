@@ -2190,3 +2190,128 @@ div.rota-nokta-isaret { width: 24px; height: 24px; box-shadow: 0 0 0 2px #111, 0
 
 .son-guncelleme { font-size: 12px; color: #9aa0a6; font-variant-numeric: tabular-nums; }
 .son-guncelleme[hidden] { display: none; }
+
+/* =========================================================
+   SAYFA DÜZENİ: header ne kadar uzunsa harita kalan alanı kaplar
+   (eski "100vh - 52px" varsayımı header iki satıra kayınca taşıyordu)
+   ========================================================= */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+header { flex: 0 0 auto; }
+.ana-govde {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* Lejant: açılır/kapanır başlık */
+.harita-lejant { z-index: 999; max-height: calc(100% - 140px); overflow-y: auto; scrollbar-width: thin; }
+.lejant-baslik {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #9aa0a6;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.harita-lejant.kapali .lejant-baslik { margin-bottom: 0; }
+.lejant-baslik:hover { color: #fff; }
+.lejant-baslik:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.lejant-icerik[hidden] { display: none; }
+
+/* Header butonları için klavye odağı */
+#filtre-toggle:focus-visible,
+#dashboard-toggle:focus-visible,
+.hizli-yayilim-uyari:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   TELEFON (≤ 640 px)
+   ========================================================= */
+@media (max-width: 640px) {
+  header {
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 10px;
+  }
+  header h1 { font-size: 17px; }
+  .veri-rozeti { font-size: 9.5px; padding: 2px 7px; }
+  #stat-serit {
+    order: 10;
+    width: 100%;
+    gap: 14px;
+    font-size: 11.5px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  #senaryo-toggle { margin-left: auto; }
+  .header-buton { padding: 6px 9px; }
+  .header-buton-metin { display: none; }
+
+  .leaflet-control-zoom { display: none; } /* parmakla yakınlaştırma var */
+
+  /* Paneller alttan açılan tam genişlik paneller */
+  #filtre-paneli,
+  #filtre-paneli.acik,
+  #dashboard-paneli,
+  #dashboard-paneli.acik,
+  .yan-panel,
+  .yan-panel.acik {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+    max-height: 62%;
+    z-index: 1003;
+    transform: translateY(calc(100% + 24px));
+    transition: transform 0.3s ease;
+    visibility: hidden;
+  }
+  #filtre-paneli.acik,
+  #dashboard-paneli.acik,
+  .yan-panel.acik {
+    transform: none;
+    visibility: visible;
+  }
+
+  .durum-seridi { top: 8px; width: calc(100% - 16px); }
+  .durum-bildirim { font-size: 11.5px; padding: 7px 8px 7px 10px; }
+  .yukleme-gostergesi { bottom: 64px; }
+
+  .harita-lejant { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
+
+  .leaflet-popup-content-wrapper { min-width: 0 !important; }
+  .leaflet-popup-content { width: min(280px, calc(100vw - 72px)) !important; }
+}
+
+/* =========================================================
+   HAREKET AZALTMA TERCİHİ
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .risk-marker.kritik,
+  .cluster-marker.kritik,
+  .senaryo-yangin,
+  .pulse-dot,
+  .rota-akis-cizgisi {
+    animation: none !important;
+  }
+  #filtre-paneli, #dashboard-paneli, .yan-panel { transition: none !important; }
+}
