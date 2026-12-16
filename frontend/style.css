@@ -1652,3 +1652,39 @@ input[data-risk="yuksek"]:checked + .toggle-switch { background: rgba(232, 89, 1
   color: #9aa0a6;
 }
 #filtre-kritik-alan:checked + .toggle-switch { background: rgba(56, 189, 248, 0.55); }
+
+/* =========================================================
+   ARAZİ EĞİMİ KATMANI
+   ========================================================= */
+.katman-icon-egim { color: #a78bfa; }
+
+.lejant-kare {
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.harita-lejant .lejant-not {
+  margin-top: 6px;
+  color: #9aa0a6;
+  font-size: 9.5px;
+}
+
+.dem-egim {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: #a78bfa;
+}
+
+.arazi-popup .leaflet-popup-content-wrapper {
+  background: rgba(20, 20, 20, 0.92);
+  color: #ecf0f1;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  border-radius: 10px;
+}
+.arazi-popup .leaflet-popup-tip { background: rgba(20, 20, 20, 0.92); }
+.arazi-popup .leaflet-popup-content { margin: 10px 14px; }
+.arazi-okuma { font-size: 12px; line-height: 1.6; }
+.arazi-okuma strong { color: #fff; }
+.arazi-uyari { color: #fb923c; font-weight: 600; }

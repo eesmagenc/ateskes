@@ -112,6 +112,8 @@ function geojsonDonustur(bolgeler) {
       properties: {
         bolge_id: b.bolge_id,
         ad: b.ad,
+        lat: b.lat,
+        lon: b.lon,
         risk_skoru: b.risk_skoru,
         oncelik_skoru: b.oncelik_skoru,
         tahliye_skoru: b.tahliye_skoru,
@@ -151,7 +153,9 @@ function bolgeleriHaritayaYukle(bolgeler) {
 
       marker.bindPopup(() => popupIcerigi(props, kategori), {
         className: `popup-${kategori}`,
-        maxWidth: 360
+        maxWidth: 360,
+        // Üstteki durum şeridinin altında kalmasın
+        autoPanPaddingTopLeft: L.point(20, 150)
       });
 
       tumMarkerlar.push({ marker, kategori, ozellikler: props });
@@ -416,6 +420,36 @@ L.polyline(onerilenRota, {
   }).addTo(rotaKatmani);
 });
 
+// --- Arazi eğimi katmanı (arazi.js — SRTM, Sultan'ın dem.py yöntemi) ---
+// Haritadaki karolar istekle yüklenir; katman kapalıyken hiç indirme yapılmaz.
+const egimKatmani = Arazi.katmanOlustur({ zIndex: 250 });
+let egimHataGosterildi = false;
+egimKatmani.on("tileerror", () => {
+  if (egimHataGosterildi) return;
+  egimHataGosterildi = true;
+  Durum.hata("egim", "Yükseklik verisinin bir kısmı yüklenemedi; eğim katmanı eksik görünebilir.");
+});
+
+// Eğim katmanı açıkken haritada boş bir yere tıklanınca o noktanın
+// yüksekliği ve eğimi gösterilir.
+map.on("click", async (e) => {
+  if (!map.hasLayer(egimKatmani)) return;
+  const popup = L.popup({ className: "arazi-popup", maxWidth: 220 })
+    .setLatLng(e.latlng)
+    .setContent('<div class="arazi-okuma">Arazi bilgisi okunuyor…</div>')
+    .openOn(map);
+  try {
+    const { yukseklik, egim } = await Arazi.noktaBilgisi(e.latlng.lat, e.latlng.lng);
+    popup.setContent(`
+      <div class="arazi-okuma">
+        <strong>${yukseklik} m</strong> yükseklik<br>
+        <strong>${egim}°</strong> eğim${egim >= 20 ? " — <span class=\"arazi-uyari\">dik arazi</span>" : ""}
+      </div>`);
+  } catch {
+    popup.setContent('<div class="arazi-okuma">Bu nokta için yükseklik verisi alınamadı.</div>');
+  }
+});
+
 // --- Katman Grupları ve Haritaya Başlangıçta Ekleme ---
 const riskNoktalari = clusterGrup; 
 const kritikAlanlar = L.layerGroup(); // Şimdilik boş / yakında
@@ -444,6 +478,13 @@ const lejantBolumleri = [
       <strong>Risk Yoğunluğu</strong>
       <div class="lejant-gradyan" style="background: linear-gradient(90deg, #3b82f6, #eab308, #f97316, #dc2626)"></div>
       <div class="lejant-gradyan-etiket"><span>Düşük</span><span>Kritik</span></div>`
+  },
+  {
+    aktifMi: () => map.hasLayer(egimKatmani),
+    html: () => `
+      <strong>Arazi Eğimi</strong>
+      ${Arazi.SINIFLAR.map(s => `<div class="lejant-satir"><span class="lejant-kare" style="background: rgba(${s.renk.join(",")}, ${Math.min(s.alfa + 0.2, 1)})"></span>${s.etiket}</div>`).join("")}
+      <div class="lejant-not">Kaynak: SRTM 30 m · Tıkla: nokta bilgisi</div>`
   },
   {
     aktifMi: () => Object.values(yolKatmanlari).some(k => map.hasLayer(k)),
@@ -479,6 +520,7 @@ const katmanEslesme = {
   "yol-tali": yolKatmanlari.tali,
   "yol-orman": yolKatmanlari.orman,
   "heatmap": heatmapKatmani,
+  "egim": egimKatmani,
   "rota": rotaKatmani
 };
 
@@ -683,6 +725,7 @@ function popupIcerigi(bolge, kategori) {
           <span class="saha-value">${bolge.egim_derece ?? '—'}°</span>
         </div>
         <span class="saha-label">Eğim</span>
+        <span class="dem-egim" data-lat="${bolge.lat}" data-lon="${bolge.lon}" title="Aynı noktanın SRTM 30 m DEM'den hesaplanan eğimi (5 noktalı API yöntemiyle karşılaştırma)">DEM: …</span>
       </div>
     </div>
   </div>
@@ -715,10 +758,24 @@ function popupIcerigi(bolge, kategori) {
 }
 
 // Popup her açıldığında Lucide ikonlarını render et + açık olduğunu işaretle
-map.on('popupopen', () => {
+map.on('popupopen', (e) => {
   popupAcikMi = true;
   lucide.createIcons();
+  demEgiminiDoldur(e.popup.getElement());
 });
+
+// Popup'taki "DEM: …" alanını doldur — 5 noktalı API eğimi ile DEM eğimini
+// yan yana göstermek (Plan, Hafta 7: iki yöntemin karşılaştırılması).
+async function demEgiminiDoldur(kok) {
+  const alan = kok && kok.querySelector(".dem-egim");
+  if (!alan) return;
+  try {
+    const { egim } = await Arazi.noktaBilgisi(+alan.dataset.lat, +alan.dataset.lon);
+    alan.textContent = `DEM: ${egim}°`;
+  } catch {
+    alan.textContent = "DEM: —";
+  }
+}
 
 // Popup kapandığında bayrağı sıfırla
 map.on('popupclose', () => {
