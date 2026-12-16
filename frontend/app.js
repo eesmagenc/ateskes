@@ -507,6 +507,8 @@ const simulasyon = Simulasyon.olustur(map, { degisince: simulasyonCubugunuGuncel
 function simulasyonCubugunuGuncelle(o) {
   const cubuk = document.getElementById("simulasyon-cubugu");
   cubuk.hidden = !o;
+  // Senaryo seçili değilken simülasyonu başlatma butonu görünür kalsın
+  document.getElementById("simulasyon-davet").hidden = !!o;
   document.body.classList.toggle("simulasyon-acik", !!o);
   if (!o) return;
   const buton = document.getElementById("sim-oynat");
@@ -524,6 +526,12 @@ function simulasyonCubugunuGuncelle(o) {
   }
   document.getElementById("sim-ozet").innerHTML = parcalar.join(" · ");
 }
+
+// Tek tıkla: dinamik senaryoyu yükle ve simülasyonu oynat
+document.getElementById("simulasyon-davet").addEventListener("click", async () => {
+  await senaryoSec("dinamik_ruzgar_donusu");
+  if (senaryo.aktif()) simulasyon.oynat();
+});
 
 document.getElementById("sim-oynat").addEventListener("click", () => {
   const o = simulasyon.ozet();
