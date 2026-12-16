@@ -1,0 +1,14 @@
+venv/
+.venv/
+**/__pycache__/
+**/*.db
+**/*.db-*
+.env
+backend/.env
+backend/veri/
+data-processing/veri/ham/
+data-processing/veri/model/veri_seti.csv.gz
+data-processing/veri/model/firms_mugla.csv
+*.ipynb
+frontend/
+.git/
