@@ -61,6 +61,12 @@ Hız: tek hücre ~3 ms, tüm bölge (208 hücre) ~3 ms; yükleme ~10 ms (`veri/m
 - **Az örnek:** 5 yılda 210 yangın. Tek tek olaylarda sıralama değişken: Bördübet 2022 en riskli %14'te, Marmaris 2021 ise yalnızca 2 yıllık veriyle eğitilen modelde orta sıralarda.
 - **Kaba hava çözünürlüğü:** ERA5 ~25 km, vadi rüzgarı ve yerel nem görülmüyor.
 - **Etiket gürültüsü:** VIIRS 375 m küçük ve kısa yangınları, bulut altını kaçırabilir. Ekim'deki tespitlerin bir kısmı tarımsal yakma olabilir.
+- **Eğitim ve canlı uydu farkı:** model etiketleri NASA FIRMS **VIIRS S-NPP** arşivinden üretildi. S-NPP'nin
+  canlı (NRT) verisi 02.11.2026'da kesildiği için backend'in canlı yangın noktaları artık **NOAA-20 + NOAA-21**'den
+  geliyor (aynı VIIRS 375 m cihazı). Bu, risk tahminini doğrudan etkilemez: model girdisi yalnızca hava, FWI ve arazidir,
+  canlı yangın tespiti modele girmez. Etkisi karşılaştırmada görülür: iki uydu günde ~4 geçiş yaptığı için canlıda
+  S-NPP'ye göre biraz daha fazla (özellikle küçük ve kısa) yangın görünebilir. Model çıktısı canlı tespitlerle
+  doğrulanacaksa bu küçük fark hesaba katılmalı; yeniden eğitimde NOAA-20 arşivi (2018 sonrası) de kullanılabilir.
 - **Statik arazi örtüsü:** 2021 WorldCover haritası kullanılıyor; 2021 sonrası yanan alanlar hâlâ "orman" görünüyor.
 - **Kapsam:** yalnızca Muğla ve Mayıs-Ekim. Başka il için `veri_seti.BBOX` değiştirilip yeniden eğitilmeli.
 
