@@ -1,0 +1,270 @@
+// AteşKes — Pilot senaryolar (Marmaris)
+//
+// Sultan'ın tekrarlanabilir demo senaryoları (/senaryolar) ve her senaryonun
+// GeoJSON sonucu (/senaryolar/{id}). properties.katman alanına göre çizilir:
+//   yangin                    → yangın noktası + baş (en hızlı) yayılma yönü
+//   tahmini_cevre(_kotu)      → 1 / 3 saatlik tahmini yayılım alanı (kötü durum: %35 hızlı)
+//   kritik_alan               → tahliye önceliği olan alanlar (ACIL / HAZIRLIK / IZLE)
+//   rota_mudahale             → itfaiyenin önerilen müdahale rotası
+//   rota_en_kisa_reddedilen   → klasik en kısa rota (neden reddedildiği açıklanır)
+//   rota_tahliye              → kritik alanlardan toplanma alanına tahliye rotaları
+//
+// Bu modül veriyi çeker, katmanları çizer ve senaryo panelini doldurur.
+// Hangi katmanın haritada olduğunu app.js (Katmanlar paneli) yönetir.
+
+const Senaryo = (() => {
+  const DURUM = {
+    ACIL: { renk: "#ef4444", etiket: "Acil", yaricap: 7 },
+    HAZIRLIK: { renk: "#f59e0b", etiket: "Hazırlık", yaricap: 5.5 },
+    IZLE: { renk: "#64748b", etiket: "İzle", yaricap: 3.5 }
+  };
+  const TIP_ADI = {
+    hastane: "Hastane", huzurevi: "Huzurevi", okul: "Okul", saglik_ocagi: "Sağlık ocağı",
+    kamp: "Kamp alanı", otel: "Otel", koy: "Köy", mahalle: "Mahalle", tarim_alani: "Tarım alanı"
+  };
+  const ROTA_STILI = {
+    rota_mudahale: { renk: "#22d3ee", kalinlik: 4, etiket: "Müdahale rotası (önerilen)" },
+    rota_en_kisa_reddedilen: { renk: "#f87171", kalinlik: 2.5, kesikli: "6 6", etiket: "En kısa rota (reddedildi)" },
+    rota_tahliye: { renk: "#4ade80", kalinlik: 2.5, kesikli: "2 5", etiket: "Tahliye rotası" }
+  };
+
+  function kacis(metin) {
+    return String(metin ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function alanAdi(p) {
+    const tip = TIP_ADI[p.tip] || p.tip || "Alan";
+    return p.isim && p.isim !== "isimsiz" ? p.isim : `${tip} (isimsiz)`;
+  }
+
+  // Yarım değerleri sıfırdan uzağa yuvarla (-1.5 → -2), backend metinleriyle tutarlı olsun
+  function dk(deger) {
+    return deger == null ? "—" : `${Math.sign(deger) * Math.round(Math.abs(deger))} dk`;
+  }
+
+  function km(metre) {
+    return metre == null ? "—" : `${(metre / 1000).toFixed(1)} km`;
+  }
+
+  // Senaryonun GeoJSON'undan panelde gösterilecek özet
+  function ozetCikar(geojson) {
+    const ozellikler = geojson.features.map(f => f.properties);
+    const kritikler = geojson.features
+      .filter(f => f.properties.katman === "kritik_alan")
+      .map(f => f.properties)
+      .sort((a, b) => (a.sira ?? 1e9) - (b.sira ?? 1e9));
+    const sayim = { ACIL: 0, HAZIRLIK: 0, IZLE: 0 };
+    kritikler.forEach(k => { if (k.durum in sayim) sayim[k.durum]++; });
+    return {
+      yanginlar: ozellikler.filter(p => p.katman === "yangin"),
+      mudahale: ozellikler.find(p => p.katman === "rota_mudahale") || null,
+      reddedilen: ozellikler.find(p => p.katman === "rota_en_kisa_reddedilen") || null,
+      kritikler,
+      sayim
+    };
+  }
+
+  function olustur(map, { degisince } = {}) {
+    const katmanlar = {
+      yayilim: L.layerGroup(),   // yangın + tahmini yayılım alanı + itfaiyeler
+      kritik: L.layerGroup(),    // kritik alanlar
+      rotalar: L.layerGroup()    // müdahale / reddedilen / tahliye rotaları
+    };
+    const kritikMarkerlari = new Map(); // sira -> circleMarker (listeden tıklama için)
+    let liste = null;
+    let pilotBilgi = null;
+    let aktif = null; // { id, baslik, beklenen, geojson, ozet }
+
+    async function listeGetir() {
+      if (!liste) liste = await Api.senaryolar();
+      return liste;
+    }
+
+    async function pilotGetir() {
+      if (!pilotBilgi) {
+        try { pilotBilgi = await Api.pilot(); } catch { pilotBilgi = null; }
+      }
+      return pilotBilgi;
+    }
+
+    function yanginCiz(p, latlng) {
+      const ikon = L.divIcon({
+        className: "",
+        iconSize: [30, 30],
+        iconAnchor: [15, 15],
+        html: '<div class="senaryo-yangin" aria-hidden="true"><span>🔥</span></div>'
+      });
+      L.marker(latlng, { icon: ikon, zIndexOffset: 1000, keyboard: false })
+        .bindTooltip(`
+          <strong>${kacis(p.ad || "Yangın")}</strong><br>
+          Risk %${Math.round((p.risk ?? 0) * 100)} · eğim ${p.egim_derece ?? "—"}°<br>
+          Rüzgar ${p.ruzgar_hizi ?? "—"} km/s, ${p.ruzgar_yonu ?? "—"}°'den<br>
+          Baş yönü ${p.bas_yonu ?? "—"}° · ${p.yayilma_m_sa_bas ? Math.round(p.yayilma_m_sa_bas) + " m/sa" : "—"}`,
+          { direction: "top", className: "senaryo-tooltip", offset: [0, -12] })
+        .addTo(katmanlar.yayilim);
+
+      // Baş (en hızlı) yayılma yönü: 1 saatte gidilecek mesafe kadar bir çizgi
+      if (p.bas_yonu != null && p.yayilma_m_sa_bas) {
+        const hedef = noktaKaydir(latlng, p.bas_yonu, p.yayilma_m_sa_bas);
+        L.polyline([latlng, hedef], { color: "#fb923c", weight: 2.5, dashArray: "4 4", interactive: false })
+          .addTo(katmanlar.yayilim);
+        L.marker(hedef, {
+          interactive: false, keyboard: false,
+          icon: L.divIcon({
+            className: "", iconSize: [16, 16], iconAnchor: [8, 8],
+            html: `<div class="senaryo-bas-oku" style="transform: rotate(${p.bas_yonu}deg)">▲</div>`
+          })
+        }).addTo(katmanlar.yayilim);
+      }
+    }
+
+    // Bir noktadan pusula açısıyla (0 = kuzey) metre cinsinden kaydır
+    function noktaKaydir(latlng, aciDerece, metre) {
+      const aci = aciDerece * Math.PI / 180;
+      const dLat = (metre * Math.cos(aci)) / 111320;
+      const dLon = (metre * Math.sin(aci)) / (111320 * Math.cos(latlng.lat * Math.PI / 180));
+      return L.latLng(latlng.lat + dLat, latlng.lng + dLon);
+    }
+
+    function kritikPopup(p) {
+      const d = DURUM[p.durum] || DURUM.IZLE;
+      return `
+        <div class="senaryo-popup">
+          <div class="senaryo-popup-ust">
+            <span class="durum-rozet" style="background:${d.renk}">${d.etiket.toUpperCase()}</span>
+            <span class="senaryo-popup-sira">#${p.sira ?? "—"}</span>
+          </div>
+          <strong>${kacis(alanAdi(p))}</strong>
+          <span class="senaryo-popup-tip">${kacis(TIP_ADI[p.tip] || p.tip || "")}</span>
+          <dl>
+            <dt>Yangının varışı</dt><dd>~${dk(p.yangin_varis_dk)}</dd>
+            <dt>Hazırlık + tahliye</dt><dd>${dk(p.hazirlik_dk)} + ${dk(p.tahliye_dk)}</dd>
+            <dt>Güvenlik payı</dt><dd class="${(p.guvenlik_payi_dk ?? 0) < 0 ? "negatif" : ""}">${dk(p.guvenlik_payi_dk)}</dd>
+            <dt>Kötü durumda</dt><dd class="${(p.guvenlik_payi_kotu_dk ?? 0) < 0 ? "negatif" : ""}">${dk(p.guvenlik_payi_kotu_dk)}</dd>
+            <dt>Tahliye skoru</dt><dd>%${Math.round((p.tahliye_skoru ?? 0) * 100)}</dd>
+          </dl>
+          ${p.aciklama ? `<p>${kacis(p.aciklama)}</p>` : ""}
+        </div>`;
+    }
+
+    function ciz(geojson) {
+      Object.values(katmanlar).forEach(k => k.clearLayers());
+      kritikMarkerlari.clear();
+
+      // Önce alanlar (altta), sonra rotalar, en üstte noktalar
+      const sirali = [...geojson.features].sort((a, b) => {
+        const sira = { tahmini_cevre: 0, tahmini_cevre_kotu: 1, rota_tahliye: 2, rota_en_kisa_reddedilen: 3, rota_mudahale: 4, kritik_alan: 5, yangin: 6 };
+        return (sira[a.properties.katman] ?? 9) - (sira[b.properties.katman] ?? 9);
+      });
+
+      sirali.forEach(f => {
+        const p = f.properties;
+        const tek = { type: "Feature", geometry: f.geometry, properties: p };
+        switch (p.katman) {
+          case "tahmini_cevre": {
+            const ilk = p.saat === 1;
+            L.geoJSON(tek, {
+              style: { color: "#f97316", weight: 1.5, opacity: 0.9, fillColor: "#f97316", fillOpacity: ilk ? 0.22 : 0.1, dashArray: ilk ? null : "5 4" },
+              interactive: false
+            }).addTo(katmanlar.yayilim);
+            break;
+          }
+          case "tahmini_cevre_kotu":
+            L.geoJSON(tek, {
+              style: { color: "#ef4444", weight: 1.5, opacity: 0.8, fill: false, dashArray: "2 4" },
+              interactive: false
+            }).addTo(katmanlar.yayilim);
+            break;
+          case "yangin":
+            yanginCiz(p, L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]));
+            break;
+          case "kritik_alan": {
+            const d = DURUM[p.durum] || DURUM.IZLE;
+            const m = L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], {
+              radius: d.yaricap, color: "#111", weight: 1, fillColor: d.renk, fillOpacity: 0.95
+            }).bindPopup(kritikPopup(p), { className: "senaryo-popup-kap", maxWidth: 260 });
+            m.addTo(katmanlar.kritik);
+            if (p.sira != null) kritikMarkerlari.set(p.sira, m);
+            break;
+          }
+          case "rota_mudahale":
+          case "rota_en_kisa_reddedilen":
+          case "rota_tahliye": {
+            const s = ROTA_STILI[p.katman];
+            const ipucu = p.katman === "rota_mudahale"
+              ? `Müdahale: ${kacis(p.istasyon || "itfaiye")} · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`
+              : p.katman === "rota_tahliye"
+                ? `Tahliye: ${kacis(p.alan || "")} · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`
+                : `Reddedilen en kısa rota · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`;
+            L.geoJSON(tek, { style: { color: "#0b1220", weight: s.kalinlik + 2.5, opacity: 0.55 }, interactive: false })
+              .addTo(katmanlar.rotalar);
+            L.geoJSON(tek, {
+              style: {
+                color: s.renk, weight: s.kalinlik, opacity: 0.95, dashArray: s.kesikli || null,
+                className: p.katman === "rota_mudahale" ? "rota-akis-cizgisi" : ""
+              }
+            }).bindTooltip(ipucu, { sticky: true, className: "senaryo-tooltip" })
+              .addTo(katmanlar.rotalar);
+            break;
+          }
+        }
+      });
+
+      // İtfaiye istasyonları (/pilot)
+      (pilotBilgi?.itfaiyeler || []).forEach(i => {
+        L.marker([i.lat, i.lon], {
+          keyboard: false,
+          icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="senaryo-itfaiye" aria-hidden="true">🚒</div>' })
+        }).bindTooltip(kacis(i.isim), { direction: "top", className: "senaryo-tooltip", offset: [0, -8] })
+          .addTo(katmanlar.yayilim);
+      });
+    }
+
+    async function sec(id) {
+      const [senaryolar, geojson] = await Promise.all([listeGetir(), Api.senaryo(id), pilotGetir()]);
+      const bilgi = senaryolar.find(s => s.id === id) || { id, baslik: id, beklenen: "" };
+      aktif = { ...bilgi, geojson, ozet: ozetCikar(geojson) };
+      ciz(geojson);
+      const sinir = L.geoJSON(geojson).getBounds();
+      if (sinir.isValid()) map.fitBounds(sinir.pad(0.08), { maxZoom: 14 });
+      if (degisince) degisince(aktif);
+      return aktif;
+    }
+
+    function kapat() {
+      aktif = null;
+      Object.values(katmanlar).forEach(k => k.clearLayers());
+      kritikMarkerlari.clear();
+      if (degisince) degisince(null);
+    }
+
+    function kritikAlanaGit(sira) {
+      const m = kritikMarkerlari.get(sira);
+      if (!m) return;
+      if (!map.hasLayer(katmanlar.kritik)) map.addLayer(katmanlar.kritik);
+      map.setView(m.getLatLng(), Math.max(map.getZoom(), 14));
+      m.openPopup();
+    }
+
+    return {
+      katmanlar,
+      listeGetir,
+      pilotGetir,
+      sec,
+      kapat,
+      kritikAlanaGit,
+      aktif: () => aktif,
+      lejantHtml() {
+        return `
+          <strong>Pilot Senaryo</strong>
+          <div class="lejant-satir"><span class="lejant-kare" style="background:rgba(249,115,22,.45); border:1px solid #f97316"></span>Tahmini yayılım (1 sa)</div>
+          <div class="lejant-satir"><span class="lejant-kare" style="background:rgba(249,115,22,.15); border:1px dashed #f97316"></span>Tahmini yayılım (3 sa)</div>
+          <div class="lejant-satir"><span class="lejant-kare" style="border:1px dotted #ef4444"></span>Kötü durum (%35 hızlı)</div>
+          ${Object.values(ROTA_STILI).map(s => `<div class="lejant-satir"><span class="yol-cizgi" style="background:${s.kesikli ? "none" : s.renk}; height:${s.kesikli ? 0 : 3}px; border-top:${s.kesikli ? `2.5px dashed ${s.renk}` : "none"}"></span>${s.etiket}</div>`).join("")}
+          ${Object.values(DURUM).map(d => `<div class="lejant-satir"><span class="lejant-renk" style="background:${d.renk}"></span>Kritik alan: ${d.etiket}</div>`).join("")}`;
+      }
+    };
+  }
+
+  return { DURUM, TIP_ADI, olustur, alanAdi, kacis, dk, km };
+})();

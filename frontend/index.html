@@ -33,6 +33,10 @@
                 Hızlı yayılım: <strong id="stat-hizli">0</strong>
             </button>
         </div>
+        <button id="senaryo-toggle" class="header-buton" aria-label="Pilot senaryolar" aria-expanded="false" aria-controls="senaryo-paneli">
+            <i data-lucide="flask-conical" class="btn-inline-icon"></i>
+            <span class="header-buton-metin">Senaryolar</span>
+        </button>
         <button id="dashboard-toggle" aria-label="Özet Panel">
             <i data-lucide="bar-chart-3" class="btn-inline-icon"></i>
         </button>
@@ -169,18 +173,26 @@
                     <i data-lucide="flame" class="katman-icon katman-icon-heatmap"></i>
                     Risk Isı Haritası
                 </label>
-                <label class="katman-satir">
-                    <input type="checkbox" data-katman="rota">
+                <div class="katman-altbaslik">Pilot Senaryo (Marmaris)</div>
+                <label class="katman-satir katman-alt">
+                    <input type="checkbox" data-katman="senaryo-yayilim" checked>
+                    <span class="katman-check"></span>
+                    <i data-lucide="flame" class="katman-icon katman-icon-heatmap"></i>
+                    Yangın ve Tahmini Yayılım
+                </label>
+                <label class="katman-satir katman-alt">
+                    <input type="checkbox" data-katman="kritik-alanlar" checked>
+                    <span class="katman-check"></span>
+                    <i data-lucide="hospital" class="katman-icon katman-icon-kritik"></i>
+                    Kritik Alanlar
+                </label>
+                <label class="katman-satir katman-alt">
+                    <input type="checkbox" data-katman="senaryo-rotalar" checked>
                     <span class="katman-check"></span>
                     <i data-lucide="navigation" class="katman-icon katman-icon-rota"></i>
-                    Önerilen Rota
+                    Rotalar
                 </label>
-                <label class="katman-satir katman-kilitli">
-                    <input type="checkbox" disabled>
-                    <span class="katman-check"></span>
-                    <i data-lucide="lock" class="katman-lock"></i>
-                    <span>Kritik Alanlar — Yakında</span>
-                </label>
+                <p class="katman-ipucu" id="senaryo-katman-ipucu">Bu katmanlar bir pilot senaryo seçildiğinde dolar.</p>
             </div>
 
             <!-- Hafta 3'te zaman aralığı slider'ı eklenecek -->
@@ -227,6 +239,17 @@
             </div>
         </aside>
 
+        <aside id="senaryo-paneli" class="yan-panel" aria-label="Pilot senaryolar">
+            <div class="dash-baslik">
+                <i data-lucide="flask-conical" class="dash-baslik-icon"></i>
+                <h3>Pilot Senaryo · Marmaris</h3>
+                <button type="button" id="senaryo-kapat" class="panel-kapat" aria-label="Senaryo panelini kapat">×</button>
+            </div>
+            <p class="senaryo-giris">Sultan'ın tekrarlanabilir demo senaryoları: yangın, tahmini yayılım, tahliye önceliği ve eğime/yangına duyarlı rota.</p>
+            <div id="senaryo-secici" class="senaryo-secici" role="radiogroup" aria-label="Senaryo seç"></div>
+            <div id="senaryo-detay" class="senaryo-detay"></div>
+        </aside>
+
         <div id="map"></div>
 
         <div id="harita-lejant" class="harita-lejant" aria-label="Harita açıklaması"></div>
@@ -247,6 +270,7 @@
     <script src="durum.js"></script>
     <script src="arazi.js"></script>
     <script src="model.js"></script>
+    <script src="senaryo.js"></script>
     <script src="mockData.js"></script>
     <script src="app.js"></script>
 </body>

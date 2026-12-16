@@ -113,6 +113,37 @@ const Api = (() => {
       return istek("/model-karti");
     },
 
+    // --- Pilot bölge: senaryo, rota, tahliye (Sultan, rota_api.py) ---
+    // Şu an yalnızca Marmaris pilot bölgesi (bbox dışı istek 400 döner).
+    async pilot() {
+      return istek("/pilot");
+    },
+
+    async senaryolar() {
+      return istek("/senaryolar");
+    },
+
+    // GeoJSON FeatureCollection; properties.katman: yangin, tahmini_cevre,
+    // tahmini_cevre_kotu, rota_mudahale, rota_en_kisa_reddedilen, kritik_alan, rota_tahliye
+    async senaryo(id) {
+      return istek(`/senaryolar/${encodeURIComponent(id)}`, null, { zamanAsimiMs: 60000 });
+    },
+
+    // bas / hedef: [lat, lon]; profil: "itfaiye" | "tahliye"; senaryo boşsa gerçek yangınlar
+    async rota(bas, hedef, { profil = "itfaiye", senaryo } = {}) {
+      return istek("/rota", {
+        bas_lat: bas[0], bas_lon: bas[1], hedef_lat: hedef[0], hedef_lon: hedef[1], profil, senaryo
+      }, { zamanAsimiMs: 30000 });
+    },
+
+    async mudahale(senaryo) {
+      return istek("/mudahale", { senaryo }, { zamanAsimiMs: 30000 });
+    },
+
+    async tahliye(senaryo, limit = 30) {
+      return istek("/tahliye", { senaryo, limit }, { zamanAsimiMs: 30000 });
+    },
+
     // bbox: { minLat, minLon, maxLat, maxLon }. Backend Overpass'a 90 sn'ye
     // kadar bekleyebiliyor, o yüzden zaman aşımı biraz daha uzun.
     async yollar(bbox, { egimEkle = false } = {}) {

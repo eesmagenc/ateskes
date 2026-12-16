@@ -386,51 +386,6 @@ async function yollariGetir() {
   }
 }
 
-// --- Rota Vurgusu (Sultan'ın Hafta 3 A* notebook'undan) ---
-// Senaryo: Gürece (yangın başlangıcı) -> Bodrum Amerikan Hastanesi (tahliye hedefi)
-// A*, eğim cezası sayesinde kısa/dik rota yerine uzun/güvenli rotayı seçti.
-const rotaKatmani = L.layerGroup();
-
-const onerilenRota = [
-  [37.039538, 27.322432], // yangin_baslangic — Gürece köy
-  [37.041, 27.360],       // kavsak_duz
-  [37.040, 27.395],       // kavsak_orta
-  [37.039939, 27.428962]  // hastane_hedef — Bodrum Amerikan Hastanesi
-];
-
-// Koyu dış çizgi — belirginlik için
-L.polyline(onerilenRota, {
-  color: "#0a2e33",
-  weight: 3,
-  opacity: 0.7,
-  lineCap: "round",
-  lineJoin: "round"
-}).addTo(rotaKatmani);
-
-// Asıl turkuaz rota çizgisi
-L.polyline(onerilenRota, {
-  color: "#38bdf8",
-  weight: 2,
-  opacity: 0.9,
-  lineCap: "round",
-  lineJoin: "round",
-  className: "rota-akis-cizgisi"
-}).addTo(rotaKatmani);
-
-// Başlangıç ve hedef noktalarını işaretle
-// Rota başlangıç/bitiş noktalarına AYRI marker koymuyoruz — bu noktalar
-// zaten birer risk bölgesi (kırmızı/sarı/yeşil marker olarak haritada
-// duruyor). Sadece o iki noktayı ince bir turkuaz halkayla vurguluyoruz,
-// "bu nokta aynı zamanda rota ucu" mesajını risk rengini bozmadan veriyoruz.
-[onerilenRota[0], onerilenRota[onerilenRota.length - 1]].forEach((nokta) => {
-  L.circleMarker(nokta, {
-    radius: 3,
-    color: "#22d3ee",
-    weight: 1.5,
-    fillOpacity: 1,
-  }).addTo(rotaKatmani);
-});
-
 // --- Arazi eğimi katmanı (arazi.js — SRTM, Sultan'ın dem.py yöntemi) ---
 // Haritadaki karolar istekle yüklenir; katman kapalıyken hiç indirme yapılmaz.
 const egimKatmani = Arazi.katmanOlustur({ zIndex: 250 });
@@ -543,6 +498,121 @@ document.getElementById("hizli-yayilim-uyari").addEventListener("click", () => {
   map.fitBounds(sinir.pad(0.4), { maxZoom: 12 });
 });
 
+// --- Pilot senaryolar (senaryo.js) ---
+const senaryoPaneli = document.getElementById("senaryo-paneli");
+const senaryoToggle = document.getElementById("senaryo-toggle");
+const senaryo = Senaryo.olustur(map, { degisince: senaryoDegisti });
+
+function senaryoKatmanlariniGoster(goster) {
+  [["senaryo-yayilim", senaryo.katmanlar.yayilim], ["kritik-alanlar", senaryo.katmanlar.kritik], ["senaryo-rotalar", senaryo.katmanlar.rotalar]]
+    .forEach(([ad, katman]) => {
+      const kutu = document.querySelector(`#filtre-paneli input[data-katman="${ad}"]`);
+      if (goster && kutu.checked) map.addLayer(katman);
+      if (!goster) map.removeLayer(katman);
+    });
+  document.getElementById("senaryo-katman-ipucu").hidden = goster;
+}
+
+function senaryoPaneliniAc(ac = true) {
+  senaryoPaneli.classList.toggle("acik", ac);
+  senaryoToggle.setAttribute("aria-expanded", String(ac));
+  if (ac) {
+    dashboardPaneli.classList.remove("acik");
+    senaryoSecicisiniCiz();
+  }
+}
+
+async function senaryoSecicisiniCiz() {
+  const kutu = document.getElementById("senaryo-secici");
+  let liste;
+  try {
+    liste = await senaryo.listeGetir();
+  } catch (err) {
+    kutu.innerHTML = `<p class="senaryo-hata">Senaryolar alınamadı: ${htmlKacis(err.message)}</p>
+      <button type="button" class="durum-buton" id="senaryo-tekrar">Tekrar dene</button>`;
+    document.getElementById("senaryo-tekrar").addEventListener("click", senaryoSecicisiniCiz);
+    return;
+  }
+  const aktifId = senaryo.aktif()?.id;
+  kutu.innerHTML = liste.map(s => {
+    const [ad, aciklama] = s.baslik.split(" — ");
+    return `
+      <button type="button" class="senaryo-kart${s.id === aktifId ? " secili" : ""}" role="radio"
+              aria-checked="${s.id === aktifId}" data-senaryo="${htmlKacis(s.id)}">
+        <strong>${htmlKacis(ad)}</strong>
+        ${aciklama ? `<span>${htmlKacis(aciklama)}</span>` : ""}
+      </button>`;
+  }).join("") + (aktifId ? `<button type="button" class="senaryo-temizle" id="senaryo-temizle">Senaryoyu kapat</button>` : "");
+
+  kutu.querySelectorAll("[data-senaryo]").forEach(b => b.addEventListener("click", () => senaryoSec(b.dataset.senaryo)));
+  document.getElementById("senaryo-temizle")?.addEventListener("click", () => senaryo.kapat());
+}
+
+async function senaryoSec(id) {
+  Durum.kapat("senaryo");
+  Durum.yuklemeBasla("senaryo", "Senaryo hesaplanıyor…");
+  try {
+    await senaryo.sec(id);
+  } catch (err) {
+    Durum.hata("senaryo", `Senaryo yüklenemedi: ${err.message}`, () => senaryoSec(id));
+  } finally {
+    Durum.yuklemeBitti("senaryo");
+  }
+}
+
+function senaryoDegisti(aktif) {
+  senaryoKatmanlariniGoster(!!aktif);
+  senaryoSecicisiniCiz();
+  senaryoDetayiniCiz(aktif);
+  lejantGuncelle();
+}
+
+function senaryoDetayiniCiz(aktif) {
+  const kutu = document.getElementById("senaryo-detay");
+  if (!aktif) {
+    kutu.innerHTML = "";
+    return;
+  }
+  const { ozet } = aktif;
+  const yanginHtml = ozet.yanginlar.map(y => `
+    <div class="senaryo-yangin-kart">
+      <strong>🔥 ${htmlKacis(y.ad || "Yangın")}</strong>
+      <div class="senaryo-degerler">
+        <div><span>%${Math.round((y.risk ?? 0) * 100)}</span>risk</div>
+        <div><span>${y.egim_derece ?? "—"}°</span>eğim</div>
+        <div><span>${y.ruzgar_hizi ?? "—"}</span>km/s rüzgar</div>
+        <div><span>${y.yayilma_m_sa_bas ? (y.yayilma_m_sa_bas / 1000).toFixed(1) : "—"}</span>km/sa yayılım</div>
+      </div>
+      <p>Rüzgar ${yonKisaltma(y.ruzgar_yonu ?? 0)}'den esiyor; yangının başı ${yonKisaltma(y.bas_yonu ?? 0)} yönüne ilerliyor.</p>
+    </div>`).join("");
+
+  const sayimHtml = Object.entries(Senaryo.DURUM).map(([k, d]) =>
+    `<span class="durum-cip" style="--durum-renk:${d.renk}"><strong>${ozet.sayim[k]}</strong> ${d.etiket}</span>`).join("");
+
+  const m = ozet.mudahale;
+  const mudahaleHtml = m ? `
+    <div class="senaryo-bolum">
+      <h4>Müdahale</h4>
+      <p class="senaryo-mudahale">${htmlKacis(m.aciklama_metni || `${m.istasyon || "İtfaiye"} → ${Senaryo.km(m.uzunluk_m)}, ${Senaryo.dk(m.sure_dk)}`)}</p>
+      <div id="senaryo-rota-neden"></div>
+    </div>` : "";
+
+  kutu.innerHTML = `
+    <div class="senaryo-bolum">
+      <h4>Beklenen davranış</h4>
+      <p>${htmlKacis(aktif.beklenen)}</p>
+    </div>
+    ${yanginHtml}
+    <div class="senaryo-bolum">
+      <h4>Kritik alanlar</h4>
+      <div class="durum-cipleri">${sayimHtml}</div>
+    </div>
+    ${mudahaleHtml}`;
+}
+
+senaryoToggle.addEventListener("click", () => senaryoPaneliniAc(!senaryoPaneli.classList.contains("acik")));
+document.getElementById("senaryo-kapat").addEventListener("click", () => senaryoPaneliniAc(false));
+
 // --- Katman Grupları ve Haritaya Başlangıçta Ekleme ---
 const riskNoktalari = clusterGrup; 
 const kritikAlanlar = L.layerGroup(); // Şimdilik boş / yakında
@@ -603,10 +673,8 @@ const lejantBolumleri = [
     }
   },
   {
-    aktifMi: () => map.hasLayer(rotaKatmani),
-    html: () => `
-      <strong>Rota</strong>
-      <div class="lejant-satir"><span class="yol-cizgi" style="background:#38bdf8"></span>Önerilen rota</div>`
+    aktifMi: () => !!senaryo.aktif() && Object.values(senaryo.katmanlar).some(k => map.hasLayer(k)),
+    html: () => senaryo.lejantHtml()
   }
 ];
 
@@ -628,7 +696,9 @@ const katmanEslesme = {
   "egim": egimKatmani,
   "yayilma": yayilmaKatmani,
   "model": modelRiski.katman,
-  "rota": rotaKatmani
+  "senaryo-yayilim": senaryo.katmanlar.yayilim,
+  "kritik-alanlar": senaryo.katmanlar.kritik,
+  "senaryo-rotalar": senaryo.katmanlar.rotalar
 };
 
 document.querySelectorAll('#filtre-paneli input[data-katman]').forEach((checkbox) => {
@@ -638,8 +708,15 @@ document.querySelectorAll('#filtre-paneli input[data-katman]').forEach((checkbox
     if (checkbox.checked && checkbox.dataset.katman.startsWith("yol-") && !yollarYuklendi) {
       yollariGetir();
     }
-    if (checkbox.checked) map.addLayer(katman);
-    else map.removeLayer(katman);
+    const senaryoKatmani = Object.values(senaryo.katmanlar).includes(katman);
+    if (checkbox.checked && senaryoKatmani && !senaryo.aktif()) {
+      // Senaryo seçilmeden bu katmanlar boş — kullanıcıyı senaryo paneline yönlendir
+      senaryoPaneliniAc(true);
+    } else if (checkbox.checked) {
+      map.addLayer(katman);
+    } else {
+      map.removeLayer(katman);
+    }
     lejantGuncelle();
   });
 });
@@ -664,6 +741,8 @@ document.addEventListener('click', (e) => {
     filtreToggle.contains(e.target) ||
     dashboardPaneli.contains(e.target) ||
     dashboardToggle.contains(e.target) ||
+    senaryoPaneli.contains(e.target) ||
+    senaryoToggle.contains(e.target) ||
     Durum.icerir(e.target)
   ) return;
 
@@ -1071,6 +1150,7 @@ async function dashboardModelGuncelle() {
 
 dashboardToggle.addEventListener("click", () => {
   dashboardPaneli.classList.toggle("acik");
+  if (dashboardPaneli.classList.contains("acik")) senaryoPaneliniAc(false);
   istatistikleriGetir();
   dashboardModelGuncelle();
   lucide.createIcons();
