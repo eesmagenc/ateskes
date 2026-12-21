@@ -23,9 +23,9 @@ const Senaryo = (() => {
     kamp: "Kamp alanı", otel: "Otel", koy: "Köy", mahalle: "Mahalle", tarim_alani: "Tarım alanı"
   };
   const ROTA_STILI = {
-    rota_mudahale: { renk: "#22d3ee", kalinlik: 4, etiket: "Müdahale rotası (önerilen)" },
-    rota_en_kisa_reddedilen: { renk: "#f87171", kalinlik: 2.5, kesikli: "6 6", etiket: "En kısa rota (reddedildi)" },
-    rota_tahliye: { renk: "#4ade80", kalinlik: 2.5, kesikli: "2 5", etiket: "Tahliye rotası" }
+    rota_mudahale: { renk: "#22d3ee", kalinlik: 2.2, etiket: "Müdahale rotası (önerilen)" },
+    rota_en_kisa_reddedilen: { renk: "#f87171", kalinlik: 1.3, kesikli: "4 5", etiket: "En kısa rota (reddedildi)" },
+    rota_tahliye: { renk: "#4ade80", kalinlik: 1.3, kesikli: "2 4", etiket: "Tahliye rotası" }
   };
 
   // Dinamik senaryoların temel ("önce") senaryosu. senaryolar.py'de "temel"
@@ -155,7 +155,7 @@ const Senaryo = (() => {
       // Baş (en hızlı) yayılma yönü: 1 saatte gidilecek mesafe kadar bir çizgi
       if (p.bas_yonu != null && p.yayilma_m_sa_bas) {
         const hedef = noktaKaydir(latlng, p.bas_yonu, p.yayilma_m_sa_bas);
-        L.polyline([latlng, hedef], { color: "#fb923c", weight: 2.5, dashArray: "4 4", interactive: false })
+        L.polyline([latlng, hedef], { color: "#fb923c", weight: 1.2, opacity: 0.8, dashArray: "3 4", interactive: false })
           .addTo(katmanlar.yayilim);
         L.marker(hedef, {
           interactive: false, keyboard: false,
@@ -246,14 +246,14 @@ const Senaryo = (() => {
           case "tahmini_cevre": {
             const ilk = p.saat === 1;
             L.geoJSON(tek, {
-              style: { color: "#f97316", weight: 1.5, opacity: 0.9, fillColor: "#f97316", fillOpacity: ilk ? 0.22 : 0.1, dashArray: ilk ? null : "5 4" },
+              style: { color: "#f97316", weight: ilk ? 0.9 : 0.7, opacity: ilk ? 0.7 : 0.5, fillColor: "#f97316", fillOpacity: ilk ? 0.12 : 0.05, dashArray: ilk ? null : "3 4", className: "senaryo-cevre" },
               interactive: false
             }).addTo(katmanlar.yayilim);
             break;
           }
           case "tahmini_cevre_kotu":
             L.geoJSON(tek, {
-              style: { color: "#ef4444", weight: 1.5, opacity: 0.8, fill: false, dashArray: "2 4" },
+              style: { color: "#ef4444", weight: 0.7, opacity: 0.45, fill: false, dashArray: "1 4", className: "senaryo-cevre" },
               interactive: false
             }).addTo(katmanlar.yayilim);
             break;
@@ -280,7 +280,7 @@ const Senaryo = (() => {
               : p.katman === "rota_tahliye"
                 ? `Tahliye: ${htmlKacis(p.alan || "")} · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`
                 : `Reddedilen en kısa rota · ${km(p.uzunluk_m)}, ${dk(p.sure_dk)}`;
-            L.geoJSON(tek, { style: { color: "#0b1220", weight: s.kalinlik + 2.5, opacity: 0.55 }, interactive: false })
+            L.geoJSON(tek, { style: { color: "#0b1220", weight: s.kalinlik + 1.5, opacity: 0.45 }, interactive: false })
               .addTo(katmanlar.rotalar);
             const cizgi = L.geoJSON(tek, {
               style: {
@@ -317,7 +317,7 @@ const Senaryo = (() => {
       });
       if (!en) return;
       en.katman.setStyle(vurgula
-        ? { weight: 5, opacity: 1, dashArray: null }
+        ? { weight: 3, opacity: 1, dashArray: null }
         : { weight: ROTA_STILI.rota_tahliye.kalinlik, opacity: 0.95, dashArray: ROTA_STILI.rota_tahliye.kesikli });
       if (vurgula) en.katman.bringToFront();
     }

@@ -138,11 +138,11 @@ const RotaPlanlama = (() => {
           return;
         }
         if (r.en_kisa) {
-          L.geoJSON(r.en_kisa, { style: { color: "#f87171", weight: 2.5, dashArray: "6 6", opacity: 0.9 } })
+          L.geoJSON(r.en_kisa, { style: { color: "#f87171", weight: 1.3, dashArray: "4 5", opacity: 0.85 } })
             .bindTooltip("En kısa rota (karşılaştırma)", { sticky: true, className: "senaryo-tooltip" }).addTo(katman);
         }
-        L.geoJSON(r.onerilen, { style: { color: "#0b1220", weight: 7, opacity: 0.6 }, interactive: false }).addTo(katman);
-        L.geoJSON(r.onerilen, { style: { color: "#c084fc", weight: 4, opacity: 0.95, className: "rota-akis-cizgisi" } })
+        L.geoJSON(r.onerilen, { style: { color: "#0b1220", weight: 4, opacity: 0.5 }, interactive: false }).addTo(katman);
+        L.geoJSON(r.onerilen, { style: { color: "#c084fc", weight: 2.4, opacity: 0.95, className: "rota-akis-cizgisi" } })
           .bindTooltip("Planlanan rota (önerilen)", { sticky: true, className: "senaryo-tooltip" }).addTo(katman);
 
         sonuc.innerHTML = `

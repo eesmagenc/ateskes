@@ -2383,3 +2383,8 @@ header { flex: 0 0 auto; }
 @keyframes sim-davet-nabiz { 50% { box-shadow: 0 0 0 9px rgba(255, 95, 31, 0); } }
 @media (max-width: 640px) { .simulasyon-davet { bottom: 8px; } .simulasyon-acik .harita-lejant, .harita-lejant { bottom: 76px; } }
 @media (prefers-reduced-motion: reduce) { .sim-davet-ikon { animation: none; } }
+
+/* Gerçekçi yangın tuvali: hafif bulanıklık hücre kenarlarını yumuşatır */
+.sim-yangin-tuval { filter: blur(1.4px) saturate(1.15); }
+/* Simülasyon ilerlerken statik tahmini sınırlar geri planda kalsın */
+.simulasyon-ilerledi path.senaryo-cevre { stroke-opacity: 0.22; fill-opacity: 0.02; transition: stroke-opacity 0.4s, fill-opacity 0.4s; }

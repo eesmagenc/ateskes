@@ -510,6 +510,7 @@ function simulasyonCubugunuGuncelle(o) {
   // Senaryo seçili değilken simülasyonu başlatma butonu görünür kalsın
   document.getElementById("simulasyon-davet").hidden = !!o;
   document.body.classList.toggle("simulasyon-acik", !!o);
+  document.body.classList.toggle("simulasyon-ilerledi", !!o && o.zaman > 0.5);
   if (!o) return;
   const buton = document.getElementById("sim-oynat");
   buton.textContent = o.oynuyor ? "❚❚" : (o.zaman >= o.sure ? "↺" : "▶");
